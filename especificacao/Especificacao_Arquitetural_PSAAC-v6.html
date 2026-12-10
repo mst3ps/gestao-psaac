@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Especificação Arquitetural e Roadmap - Ecossistema Digital PSAAC</title>
+  <style>
+    :root {
+      --primary: #0b8043;
+      --primary-dark: #07592e;
+      --accent: #f6bf26;
+      --blue: #1a73e8;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --badge-done: #dcfce7;
+      --badge-done-txt: #166534;
+      --badge-next: #fef9c3;
+      --badge-next-txt: #854d0e;
+      --badge-future: #e0f2fe;
+      --badge-future-txt: #075985;
+      --badge-wip: #fae8ff;
+      --badge-wip-txt: #86198f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+    header.doc-banner {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 32px;
+      border-radius: 12px;
+      border-bottom: 5px solid var(--accent);
+      margin-bottom: 28px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    header.doc-banner h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.3px; }
+    header.doc-banner p { margin: 0; opacity: 0.92; font-size: 14.5px; }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; font-size: 12.5px;
+    }
+    .meta-chip {
+      background: rgba(255,255,255,0.16); padding: 4px 10px; border-radius: 6px;
+    }
+    nav.toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 24px;
+      margin-bottom: 28px;
+    }
+    nav.toc h2 { margin: 0 0 10px; font-size: 15px; text-transform: uppercase; color: var(--primary); letter-spacing: 0.5px; }
+    nav.toc ul { margin: 0; padding-left: 20px; columns: 2; }
+    nav.toc li { margin-bottom: 4px; font-size: 14px; }
+    nav.toc a { color: var(--blue); text-decoration: none; font-weight: 500; }
+    nav.toc a:hover { text-decoration: underline; }
+
+    section.spec-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    }
+    h2.section-title {
+      margin-top: 0;
+      font-size: 20px;
+      color: var(--primary-dark);
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+    h3 { font-size: 16px; color: var(--text); margin: 20px 0 8px; }
+    h4 { font-size: 14.5px; color: var(--primary); margin: 14px 0 6px; }
+    p, li { font-size: 14.5px; }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase; vertical-align: middle; margin-left: 6px;
+    }
+    .b-p1 { background: var(--badge-done); color: var(--badge-done-txt); }
+    .b-p2 { background: var(--badge-next); color: var(--badge-next-txt); }
+    .b-p3 { background: var(--badge-future); color: var(--badge-future-txt); }
+    .b-wip { background: var(--badge-wip); color: var(--badge-wip-txt); }
+
+    table {
+      width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid var(--border); padding: 9px 12px; text-align: left; vertical-align: top;
+    }
+    th { background: #f1f5f9; font-weight: 700; color: var(--text); }
+    tr:nth-child(even) td { background: #f8fafc; }
+
+    pre {
+      background: var(--code-bg); color: var(--code-text);
+      padding: 14px 16px; border-radius: 8px; overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px; line-height: 1.45;
+    }
+    code {
+      background: #f1f5f9; color: #0f172a; padding: 2px 5px; border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+    }
+    pre code { background: transparent; color: inherit; padding: 0; }
+
+    .callout {
+      border-left: 4px solid var(--blue);
+      background: #eff6ff;
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    .callout.warn {
+      border-left-color: #d97706;
+      background: #fffbeb;
+    }
+    .callout.llm-protocol {
+      border-left-color: var(--primary);
+      background: #f0fdf4;
+    }
+    .callout.status-now {
+      border-left-color: #16a34a;
+      background: #f0fdf4;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card-box {
+      border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; background: #fcfcfd;
+    }
+    .st-done { color: #166534; font-weight: 700; }
+    .st-todo { color: #9a3412; font-weight: 700; }
+    @media (max-width: 768px) {
+      nav.toc ul, .grid-2 { columns: 1; grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- CABEÇALHO DO DOCUMENTO -->
+  <header class="doc-banner" id="doc-header">
+    <h1>Especificação Arquitetural &amp; Roadmap — Ecossistema Digital PSAAC</h1>
+    <p>Documento Mestre de Arquitetura, Módulos, Regras de Negócio, Segurança e Evolução para o Póvoa de Santo Adrião Atlético Clube (PSAAC).</p>
+    <div class="meta-strip">
+      <span class="meta-chip"><strong>Repositório GitHub:</strong> mst3ps/gestao-psaac</span>
+      <span class="meta-chip"><strong>Branch Ativa:</strong> main (Merge dev &rarr; main pronto)</span>
+      <span class="meta-chip"><strong>Versão Spec:</strong> 1.5 (10 Dezembro 2026)</span>
+      <span class="meta-chip"><strong>Stack Atual:</strong> GitHub Pages (Vanilla JS ES Modules) + Google Apps Script + Google Sheets + Google Drive</span>
+      <span class="meta-chip"><strong>Alvo Futuro:</strong> Base de Dados Relacional (PostgreSQL / Supabase)</span>
+    </div>
+  </header>
+
+  <!-- PROTOCOLO DE INSTRUÇÕES PARA LLMs -->
+  <section class="spec-section" id="llm-governance" data-llm-role="meta-instructions">
+    <h2 class="section-title">0. Protocolo de Leitura e Manutenção deste Documento (Para LLMs)</h2>
+    <div class="callout llm-protocol">
+      <strong>Instrução de Sistema para Assistentes IA:</strong> Este ficheiro HTML constitui a <em>Single Source of Truth</em> (Fonte Única de Verdade) do projeto de gestão digital do PSAAC. Quando o utilizador fizer upload deste documento numa nova sessão, deves ler primeiro a <strong>Secção 2.2 (Estado Atual de Implementação)</strong> para continuar exatamente do ponto onde a equipa parou, sem repetir ficheiros já criados.
+    </div>
+    <h3>0.1 Como Interpretar este Documento ao Gerar Código</h3>
+    <ul>
+      <li><strong>Respeito pela Fase Ativa:</strong> Implementa apenas o que o utilizador pedir na iteração atual, respeitando as interfaces, nomes de pastas, assinaturas de funções e estruturas de dados definidas nas secções seguintes para garantir compatibilidade com as fases futuras.</li>
+      <li><strong>Separação Estrita de Responsabilidades:</strong> Nunca coloques geração de PDFs, formatação de mensagens WhatsApp ou regras de UI dentro do Google Apps Script (<code>.gs</code>). O backend é exclusivamente uma API CRUD + Autenticação + Auditoria + Integração Drive/Mail.</li>
+      <li><strong>Compatibilidade com Migração Relacional:</strong> Todas as entidades (Eventos, Atletas, Pagamentos/Movimentos, Convocatórias, Logs) devem utilizar IDs únicos determinísticos (ex.: <code>SPT-XXXX</code>, <code>DIR-XXXX</code>, <code>OUT-XXXX</code>, <code>ATL-XXXX</code>, <code>PAG-XXXX</code>) e chaves estrangeiras explícitas, facilitando a futura migração de Google Sheets para PostgreSQL/Supabase sem reescrever o frontend.</li>
+      <li><strong>Segregação de Funções Financeiras (Maker-Checker):</strong> Qualquer registo de pagamento ou movimento financeiro criado fora da tesouraria (ex.: na ficha do atleta/membro ou na regularização de fotografia de jogos) nasce obrigatoriamente em estado <code>PRE_APROVACAO</code> / <code>Pré-Aprovado</code> e nunca entra nos saldos oficiais sem validação explícita no Módulo Financeiro.</li>
+      <li><strong>Motor Unificado de Notificações e Automações:</strong> Conforme decisão arquitetural, as automações de notificações (Sino global, badges de alerta e triggers agendados/webhooks) serão desenhadas e montadas em conjunto para todos os módulos após a estabilização das entidades principais.</li>
+    </ul>
+
+    <h3>0.2 Regras Estruturais para Atualizar este HTML no Futuro</h3>
+    <p>Sempre que o utilizador pedir para adicionar novas fases, módulos, regras de negócio ou decisões técnicas a este documento HTML, deves manter a integridade estrutural seguindo estas regras:</p>
+    <ol>
+      <li><strong>Identificadores Semânticos Únicos:</strong> Cada secção principal deve usar <code>&lt;section class="spec-section" id="sec-NOME" data-phase="FASE_X"&gt;</code>.</li>
+      <li><strong>Atualização Obrigatória do Índice (TOC):</strong> Qualquer nova secção ou subsecção adicionada ao corpo do documento deve ser imediatamente refletida na lista <code>&lt;nav class="toc"&gt;</code>.</li>
+      <li><strong>Badges de Estado Padronizados:</strong> Usa exclusivamente as classes CSS existentes para marcar o estado de cada funcionalidade:
+        <ul>
+          <li><code>&lt;span class="badge b-p1"&gt;Fase 1 - Arrumação &amp; Core&lt;/span&gt;</code></li>
+          <li><code>&lt;span class="badge b-p2"&gt;Fase 2 - Novos Módulos&lt;/span&gt;</code></li>
+          <li><code>&lt;span class="badge b-p3"&gt;Fase 3 - Escala &amp; Relacional&lt;/span&gt;</code></li>
+          <li><code>&lt;span class="badge b-wip"&gt;Em Implementação&lt;/span&gt;</code></li>
+        </ul>
+      </li>
+      <li><strong>Preservação de Histórico e Esquemas:</strong> Nunca apagues esquemas de colunas de Google Sheets ou contratos de API já definidos; se evoluírem, marca o campo anterior como <code>[Deprecado]</code> ou adiciona uma nota de migração.</li>
+      <li><strong>Registo de Alterações (Changelog):</strong> Atualiza sempre a tabela da <strong>Secção 9 (Changelog da Especificação)</strong> no final do ficheiro com a data e o resumo das alterações introduzidas.</li>
+    </ol>
+  </section>
+
+  <!-- ÍNDICE NAVEGÁVEL -->
+  <nav class="toc" id="table-of-contents">
+    <h2>Índice da Especificação</h2>
+    <ul>
+      <li><a href="#llm-governance">0. Protocolo de Leitura e Manutenção (LLMs)</a></li>
+      <li><a href="#sec-visao-arquitetura">1. Visão Geral, Identidade Visual &amp; Segurança</a></li>
+      <li><a href="#sec-estrutura-ficheiros">2. Arquitetura Modular de Ficheiros &amp; Estado Atual</a></li>
+      <li><a href="#sec-roadmap">3. Roadmap de Implementação por Fases</a></li>
+      <li><a href="#sec-modulo-eventos">4. Módulo 1: Gestão de Eventos &amp; Fotografia (Especificação Técnica)</a></li>
+      <li><a href="#sec-modulo-atletas">5. Módulo 2: Gestão de Atletas, Membros &amp; Pagamentos</a></li>
+      <li><a href="#sec-modulo-financeiro">6. Módulo 3: Gestão Financeira, Folhas de Caixa &amp; Aprovações</a></li>
+      <li><a href="#sec-modulo-treinadores">7. Módulo 4: Área Técnica / Treinadores</a></li>
+      <li><a href="#sec-transversais">8. Sistemas Transversais (Concorrência, Logs, Drive, Alertas, RBAC)</a></li>
+      <li><a href="#sec-changelog">9. Changelog da Especificação</a></li>
+    </ul>
+  </nav>
+
+  <!-- SECÇÃO 1: VISÃO GERAL, IDENTIDADE E SEGURANÇA -->
+  <section class="spec-section" id="sec-visao-arquitetura" data-phase="CORE">
+    <h2 class="section-title">1. Visão Geral, Identidade Visual &amp; Modelo de Segurança</h2>
+    
+    <h3>1.1 Conceito de Portal Multi-Ferramenta</h3>
+    <p>O sistema evolui de uma aplicação monolítica de calendário para um <strong>Ecossistema Modular (Portal PSAAC)</strong> composto por um ecrã central de autenticação e seleção de ferramentas (<em>Hub</em>) que dá acesso a módulos independentes. Todos os módulos partilham a mesma sessão, identidade visual, motor de notificações e camada de API.</p>
+
+    <h3>1.2 Identidade Visual e Tema (<code>css/theme.css</code>)</h3>
+    <ul>
+      <li><strong>Cores Institucionais:</strong> Verde Principal (<code>#0b8043</code> / <code>#16a34a</code> para botões de ação <code>.btn-green</code>), Amarelo Destaque (<code>#f6bf26</code>), Azul Primário de UI (<code>#1a73e8</code>), Fundo Claro (<code>#f8fafc</code>), Superfícies Brancas (<code>#ffffff</code>) e Bordas Subtis (<code>#dadce0</code>).</li>
+      <li><strong>Tipografia e Logótipo:</strong> Fonte <code>Inter</code> (Google Fonts) e logótipo oficial <code>logo.png</code> presente no login, cabeçalho do portal, cabeçalhos dos módulos e cabeçalhos dos PDFs gerados.</li>
+      <li><strong>Layout Padrão de Módulo:</strong> Barra superior (<code>.topbar</code>) dividida em 3 zonas: Esquerda (Botão <code>&larr; Portal</code> + Logo + Título + Botões de ação), Centro (Multi-dropdowns de filtragem empilhados ou pesquisa) e Direita (Botão Sync <code>&#8635;</code> + Pill do email + Sair + Definições).</li>
+    </ul>
+
+    <h3>1.3 Arquitetura de Segurança em Repositório Público</h3>
+    <p>O frontend é alojado num repositório público no GitHub Pages (<code>mst3ps/gestao-psaac</code>), enquanto o backend corre em Google Apps Script privado ligado a Google Sheets privadas:</p>
+    <ul>
+      <li><strong>Identificadores Públicos vs. Segredos:</strong> O <code>CLIENT_ID</code> do Google Identity Services (GIS) e o <code>API_URL</code> do Web App são públicos por natureza. O <code>CLIENT_ID</code> está restrito na Google Cloud Console às origens autorizadas (<code>https://mst3ps.github.io</code> e <code>http://localhost:5500</code> para testes locais).</li>
+      <li><strong>Gestão de Sessão:</strong> Após login via popup GIS, o <code>idToken</code> JWT é armazenado exclusivamente em <code>sessionStorage.getItem('psaac_id_token')</code> (expira em 1 hora, nunca é gravado em código nem enviado para o GitHub).</li>
+      <li><strong>Validação Criptográfica Server-Side (<code>Auth.gs</code>):</strong> Todos os pedidos HTTP <code>POST</code> (enviados com <code>Content-Type: text/plain;charset=utf-8</code> para evitar <em>preflight</em> CORS) incluem <code>idToken</code> (e alias <code>token</code>). O servidor valida o token através de <code>autenticarPedido(idToken)</code> junto de <code>https://oauth2.googleapis.com/tokeninfo</code> (com cache de 15 min via <code>CacheService</code>), confirma <code>aud === CLIENT_ID</code> e <code>email_verified === true</code>, e verifica a presença e permissões ABAC do email na folha privada <code>Utilizadores</code> antes de executar qualquer operação.</li>
+    </ul>
+  </section>
+
+  <!-- SECÇÃO 2: ARQUITETURA MODULAR DE FICHEIROS & ESTADO ATUAL -->
+  <section class="spec-section" id="sec-estrutura-ficheiros" data-phase="FASE_1">
+    <h2 class="section-title">2. Arquitetura Modular de Ficheiros &amp; Estado Atual <span class="badge b-p1">Fase 1 — Concluída &amp; Validada</span></h2>
+    <p>Para facilitar a manutenção, o debug isolado e a adição/remoção de ferramentas sem efeitos colaterais, o projeto divide-se na seguinte estrutura:</p>
+
+    <div class="grid-2">
+      <div class="card-box">
+        <h4>Frontend — GitHub Pages (ES Modules Nativos)</h4>
+        <pre><code>gestao-psaac/
+├── index.html              # Login Google + Hub de Ferramentas
+├── eventos.html            # Módulo 1: Gestão de Eventos + Fotografia
+├── atletas.html            # [Fase 2] Módulo 2: Atletas &amp; Pagamentos
+├── financeiro.html         # [Fase 3] Módulo 3: Tesouraria &amp; Caixa
+├── treinadores.html        # [Fase 3] Módulo 4: Área Técnica
+├── logo.png                # Logótipo oficial PSAAC
+├── css/
+│   ├── theme.css           # Reset, variáveis, topbar, botões, modais
+│   ├── portal.css          # Estilos do Login e grelha de ferramentas
+│   └── eventos.css         # Estilos FullCalendar, cartões e paletas
+└── js/
+    ├── core/               # Núcleo partilhado por TODOS os módulos
+    │   ├── config.js       # API_URL, CLIENT_ID, MODULES_REGISTRY
+    │   ├── auth.js         # Login GIS, token, logout, guarda de rota
+    │   ├── api.js          # apiRequest(), smart polling, gestão erros
+    │   ├── ui.js           # Toasts, modais, multi-dropdowns, chips
+    │   ├── attachments.js  # [Fase 2] Upload Drive + Pop-up iframe
+    │   └── notifications.js# [Fase 2/3] Motor unificado de alertas (Sino)
+    ├── portal/
+    │   └── hub.js          # Renderiza cartões das ferramentas ativas
+    ├── eventos/            # Lógica isolada do eventos.html
+    │   ├── state.js        # allEvents, dbLists, colorRules, filtros
+    │   ├── calendar.js     # FullCalendar, cartões, drag-and-drop
+    │   ├── modals.js       # CRUD eventos, código foto, Bloqueio Otimista
+    │   ├── fotografia.js   # Modal 📸 Pendentes, cópia WhatsApp e lote
+    │   ├── export.js       # Geração 100% local WhatsApp, Foto e PDF A4
+    │   └── main.js         # Arranque e orquestração do módulo
+    ├── atletas/            # [Fase 2] Ficha atleta + registo pagamentos
+    └── financeiro/         # [Fase 3] Aprovações, folhas de caixa, saldos</code></pre>
+      </div>
+
+      <div class="card-box">
+        <h4>Backend — Google Apps Script (Ficheiros .gs)</h4>
+        <pre><code>Projeto Apps Script (Partilha escopo global)
+├── Config.gs           # WEB_CONFIG (IDs Sheets, nomes abas, CLIENT_ID)
+├── Auth.gs             # autenticarPedido(idToken), leitura da aba
+│                       # Utilizadores e validação de permissões ABAC
+├── Helpers.gs          # normalizarData(), formatarHora(),
+│                       # formatarTimestamp(), ordenarFolha()
+├── LogsRepo.gs         # Gravação automática de Audit Trail (diff
+│                       # campo-a-campo) na aba "Logs"
+├── EventosRepo.gs      # CRUD unificado: "Treinos e Jogos",
+│                       # "Direção", "Outros Assuntos", "Config Cores"
+│                       # + Sync Fotógrafos + Pagamentos_PreAprovados
+│                       # + regularizarFotografiaEmLote()
+├── AtletasRepo.gs      # [Fase 2] CRUD sobre a Sheet de Atletas
+├── FinanceiroRepo.gs   # [Fase 2/3] Movimentos, Cláusulas, Estado
+│                       # PRE_APROVACAO, Folhas de Caixa e Aprovação
+├── DriveRepo.gs        # [Fase 2] Pastas automáticas, upload Drive,
+│                       # thumbnails e links /preview
+├── MailService.gs      # [Fase 3] Envio emails GmailApp e triggers
+└── Api.gs              # Ponto de entrada único doPost(e) que
+                        # encaminha por modulo + action</code></pre>
+      </div>
+    </div>
+
+    <h3>2.1 Contrato de Comunicação API (<code>Api.gs</code> &harr; <code>js/core/api.js</code>)</h3>
+    <p>Todos os pedidos enviados pelo frontend seguem o envelope JSON padrão (enviados com <code>Content-Type: text/plain;charset=utf-8</code>):</p>
+    <pre><code>{
+  "idToken": "eyJhbGciOiJSUzI1NiIs...",
+  "modulo": "CORE | EVENTOS | ATLETAS | FINANCEIRO | TREINADORES",
+  "action": "getUserProfile | getData | saveEvent | saveRecurringBatch | deleteEvent | saveColorRules | batchRegularizarFotografia | getLogs",
+  ...
+}</code></pre>
+
+    <h3>2.2 Estado Atual de Implementação (Checkpoint Fase 1 — Validada E2E)</h3>
+    <div class="callout status-now">
+      <strong>Ponto de Situação:</strong> Todo o código da <strong>Fase 1</strong> (Frontend modular em <code>C:\projetos\gestao-psaac</code> + os 6 ficheiros backend <code>.gs</code> no Google Apps Script, incluindo o módulo completo de <strong>📸 Fotografia &amp; Pagamentos em Série</strong>) foi implementado e validado end-to-end. A branch <code>dev</code> está pronta para merge na <code>main</code> antes de arrancar com a <strong>Fase 2 (Módulo de Atletas)</strong>.
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:18%;">Camada</th>
+          <th style="width:32%;">Ficheiro</th>
+          <th style="width:18%;">Estado</th>
+          <th style="width:32%;">Notas / Próxima Ação</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Frontend Core</td>
+          <td><code>css/theme.css</code>, <code>css/portal.css</code>, <code>css/eventos.css</code></td>
+          <td><span class="st-done">✅ Validado</span></td>
+          <td>Estilos completos para Portal, Topbar, Modais e Calendário.</td>
+        </tr>
+        <tr>
+          <td>Frontend Core</td>
+          <td><code>js/core/config.js</code>, <code>auth.js</code>, <code>api.js</code>, <code>ui.js</code></td>
+          <td><span class="st-done">✅ Validado</span></td>
+          <td>Ligado à implementação ativa do Google Apps Script (<code>API_URL</code>).</td>
+        </tr>
+        <tr>
+          <td>Frontend Portal</td>
+          <td><code>index.html</code>, <code>js/portal/hub.js</code></td>
+          <td><span class="st-done">✅ Validado</span></td>
+          <td>Login Google + redirecionamento e leitura de perfil ABAC operacionais.</td>
+        </tr>
+        <tr>
+          <td>Frontend Eventos</td>
+          <td><code>eventos.html</code>, <code>js/eventos/state.js</code>, <code>calendar.js</code>, <code>modals.js</code></td>
+          <td><span class="st-done">✅ Validado</span></td>
+          <td>Inclui Bloqueio Otimista (<code>expectedLastMod</code>), código de fotografia automático, histórico contextual e regras de cores.</td>
+        </tr>
+        <tr>
+          <td>Frontend Fotografia &amp; Export</td>
+          <td><code>js/eventos/fotografia.js</code>, <code>js/eventos/export.js</code>, <code>js/eventos/main.js</code></td>
+          <td><span class="st-done">✅ Validado</span></td>
+          <td>Modal <code>📸 Fotografia</code> (pendentes com fotógrafo atribuído e sem pisco de pagamento, cópia WhatsApp e regularização em série) + Exportação WhatsApp/PDF A4 operacionais.</td>
+        </tr>
+        <tr>
+          <td>Backend (.gs)</td>
+          <td><code>Config.gs</code>, <code>Auth.gs</code>, <code>Helpers.gs</code>, <code>LogsRepo.gs</code>, <code>EventosRepo.gs</code>, <code>Api.gs</code></td>
+          <td><span class="st-done">✅ Em Produção</span></td>
+          <td>Implementação publicada e validada; inclui <code>regularizarFotografiaEmLote()</code> e gravação automática em <code>Pagamentos_PreAprovados</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECÇÃO 3: ROADMAP DE IMPLEMENTAÇÃO POR FASES -->
+  <section class="spec-section" id="sec-roadmap" data-phase="ROADMAP">
+    <h2 class="section-title">3. Roadmap de Implementação por Fases</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:16%;">Fase</th>
+          <th style="width:24%;">Objetivo Principal</th>
+          <th style="width:60%;">Entregáveis Técnicos</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge b-p1">Fase 1 ✅</span><br><strong>Arrumar a Casa, Core &amp; Fotografia</strong></td>
+          <td>Modularização, Portal de Login, Eventos e Gestão de Fotografia</td>
+          <td>
+            <ul>
+              <li>Separação do <code>index.html</code> (Login + Hub de Ferramentas) e <code>eventos.html</code> (Módulo 1).</li>
+              <li>Divisão do JS em <code>js/core/</code> e <code>js/eventos/</code>, e do Apps Script em <code>Config.gs</code>, <code>Auth.gs</code>, <code>Helpers.gs</code>, <code>LogsRepo.gs</code>, <code>EventosRepo.gs</code> e <code>Api.gs</code>.</li>
+              <li><strong>Exportação 100% Client-Side (<code>export.js</code>):</strong> Janela unificada <em>"Mensagem Agenda"</em> com 3 saídas: <strong>Mensagem WhatsApp</strong>, <strong>PDF A4</strong> (<code>html2pdf.js</code> + <code>logo.png</code>) e <strong>Códigos de Fotografia (WhatsApp)</strong>.</li>
+              <li><strong>Módulo de Fotografia &amp; Pagamentos em Série (<code>fotografia.js</code>):</strong> Atribuição de <code>@handle</code> com sincronização automática na <code>Base de Dados</code>, geração de código <code>[AAAA.MM.DD-SIGLA] VISITADO x VISITANTE (@handle)</code>, overlay <code>📸 Fotografia</code> para filtrar jogos pendentes, copiar códigos em bloco e regularizar pagamentos em série gerando registos em <code>Pagamentos_PreAprovados</code>.</li>
+              <li><strong>Concorrência &amp; Audit Logs:</strong> Validação de <code>expectedLastMod</code>, Smart Polling (60s) e registo campo-a-campo na aba <code>Logs</code>.</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <td><span class="badge b-p2">Fase 2</span><br><strong>Atletas, Pagamentos em Pré-Aprovação &amp; Drive</strong></td>
+          <td>Working View de Membros, Registo de Recebimentos e Gestão Documental</td>
+          <td>
+            <ul>
+              <li>Criação do Módulo 2 (<code>atletas.html</code> + <code>js/atletas/</code> + <code>AtletasRepo.gs</code>) ligado à Google Sheet de Atletas via <code>SpreadsheetApp.openById()</code>.</li>
+              <li><strong>Registo de Pagamentos Associados a Membros (<code>FinanceiroRepo.gs</code>):</strong> Dentro da ficha do atleta, possibilidade de registar pagamentos selecionando uma <strong>Cláusula pré-definida</strong> (ex.: Inscrição, Mensalidade, Equipamento, Seguro), <strong>Descrição</strong>, <strong>Valor</strong>, <strong>Método</strong> e comprovativo opcional, gravados em estado <code>PRE_APROVACAO</code>.</li>
+              <li><strong>Integração Google Drive (<code>DriveRepo.gs</code> + <code>attachments.js</code>):</strong> Upload múltiplo de PDFs e fotos organizados automaticamente em pastas; visualização universal via pop-up modal com <code>&lt;iframe src="https://drive.google.com/file/d/{ID}/preview"&gt;</code>; avatares automáticos dos atletas via <code>https://drive.google.com/thumbnail?id={ID}&amp;sz=w300</code>.</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <td><span class="badge b-p3">Fase 3</span><br><strong>Módulo Financeiro, Treinadores, Notificações Globais &amp; BD Relacional</strong></td>
+          <td>Tesouraria, Área Técnica, Motor Transversal de Notificações e Migração SQL</td>
+          <td>
+            <ul>
+              <li><strong>Módulo 3 — Gestão Financeira &amp; Tesouraria (<code>financeiro.html</code>):</strong> Painel de validação <em>"Para Aprovar"</em> (unificando pré-aprovações de atletas e de fotografia de jogos), <strong>Folhas de Caixa por Utilizador</strong> e gestão de cláusulas financeiras.</li>
+              <li><strong>Módulo 4 — Treinadores (<code>treinadores.html</code>):</strong> Vista cruzada onde o treinador vê jogos/treinos (leitura) e o plantel do seu escalão (com fotos e estado médico), convocatórias (PDF/WhatsApp), presenças, unidades de treino e estatísticas.</li>
+              <li><strong>Motor Transversal de Notificações &amp; Automações (<code>notifications.js</code> + <code>MailService.gs</code>):</strong> Implementação unificada para todos os módulos de uma só vez: Sino global <code>🔔</code>, badges nos cartões do Portal, alertas de jogos por confirmar (&le; 7d / ~18d), jogos sem fotógrafo, exames médicos a expirar, pagamentos em pré-aprovação e triggers agendados via <code>GmailApp</code> / webhooks.</li>
+              <li><strong>Migração Relacional:</strong> Migração posterior de <code>*Repo.gs</code> para PostgreSQL (Supabase).</li>
+            </ul>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECÇÃO 4: MÓDULO 1 - GESTÃO DE EVENTOS -->
+  <section class="spec-section" id="sec-modulo-eventos" data-phase="FASE_1">
+    <h2 class="section-title">4. Módulo 1: Gestão de Eventos &amp; Fotografia (Especificação Técnica) <span class="badge b-p1">Implementado</span></h2>
+
+    <h3>4.1 Estrutura de Dados (Google Sheets Backend)</h3>
+    <ul>
+      <li><strong>Folha <code>Treinos e Jogos</code> (Source: <code>DESPORTO</code>, Prefix ID: <code>SPT-</code>):</strong>
+        Colunas mapeadas dinamicamente por cabeçalho: <code>Tipo de Evento</code>, <code>Escalão</code>, <code>Data</code>, <code>Hora Inicio</code>, <code>Hora Fim</code>, <code>Local</code>, <code>Competição</code>, <code>Jornada</code>, <code>Código de Jogo</code>, <code>Visitado</code>, <code>Visitante</code>, <code>Pedido Policiamento</code>, <code>Estado de Evento</code>, <code>Notificado</code>, <code>Observação</code>, <code>Email Pedido</code>, <code>Email Confirmação</code>, <code>Fotógrafo</code>, <code>Código Fotografia</code>, <code>Pagamento Fotógrafo</code>, <code>Ultima modificação</code>, <code>ID</code>, <code>Cor</code> (e futuramente <code>AnexosIDs</code>).</li>
+      <li><strong>Folhas <code>Direção</code> (Source: <code>DIRECAO</code>, Prefix ID: <code>DIR-</code>) e <code>Outros Assuntos</code> (Source: <code>OUTROS</code>, Prefix ID: <code>OUT-</code>):</strong>
+        Colunas: <code>Tipo de Evento</code>, <code>Escalão</code> (fixo em "Direção" ou "Outros Assuntos"), <code>Data</code>, <code>Hora Inicio</code>, <code>Hora Fim</code>, <code>Local</code>, <code>Observação</code>, <code>Ultima modificação</code>, <code>ID</code>, <code>Cor</code>.</li>
+      <li><strong>Folha <code>Base de Dados</code>:</strong> Listas de validação para dropdowns e datalists (<code>Tipo de Evento</code>, <code>Escalões</code>, <code>Local</code>, <code>Competição</code>, <code>Pedido Policiamento</code>, <code>Estado de Evento</code>, <code>Notificado</code>, <code>Email Pedido</code>, <code>Email Confirmação</code>, <code>Fotógrafo</code>). Novos fotógrafos inseridos num evento são acrescentados automaticamente a esta coluna pelo backend (<code>assegurarFotografoNaBaseDados</code>).</li>
+      <li><strong>Folha <code>Pagamentos_PreAprovados</code>:</strong> Criada automaticamente pelo backend quando um jogo com fotógrafo atribuído é marcado como pago (individualmente ou em lote), contendo: <code>ID Pagamento</code>, <code>ID Evento</code>, <code>Data Jogo</code>, <code>Escalão</code>, <code>Jogo</code>, <code>Beneficiário</code>, <code>Código Fotografia</code>, <code>Categoria</code> (<code>Fotografia</code>), <code>Estado</code> (<code>Pré-Aprovado</code>), <code>Aprovado Por</code>, <code>Data Registo</code>.</li>
+      <li><strong>Folha <code>Config Cores</code>:</strong> Colunas <code>Categoria</code> (<code>ESCALAO</code> ou <code>TIPO</code>), <code>Nome</code>, <code>Cor</code> (Hex).</li>
+    </ul>
+
+    <h3>4.2 Gestão de Fotografia &amp; Pagamentos em Série (<code>modals.js</code> &amp; <code>fotografia.js</code>)</h3>
+    <ul>
+      <li><strong>Geração Automática de Código:</strong> Sempre que um jogo tem um fotógrafo atribuído (<code>@handle</code>), gera em tempo real o identificador <code>[AAAA.MM.DD-SIGLA] VISITADO x VISITANTE (@handle)</code>, mapeando escalões para siglas padronizadas (<code>Seniores</code> &rarr; <code>SEN</code>, <code>Juniores/Sub-19</code> &rarr; <code>S19</code>, <code>Juvenis/Sub-17</code> &rarr; <code>S17</code>, <code>Iniciados/Sub-15</code> &rarr; <code>S15</code>, <code>Infantis/Sub-13</code> &rarr; <code>S13</code>, <code>Benjamins/Sub-11</code> &rarr; <code>S11</code>, <code>Traquinas/Sub-9</code> &rarr; <code>S9</code>, <code>Petizes/Sub-7</code> &rarr; <code>S7</code>).</li>
+      <li><strong>Overlay <code>📸 Fotografia</code> (Reconciliação em Lote):</strong>
+        <ul>
+          <li>Filtra por intervalo de datas e por fotógrafo, exibindo <strong>estritamente</strong> os jogos que têm fotógrafo atribuído (<code>ev.fotografo</code> preenchido) <strong>e</strong> que ainda não têm o pisco de pagamento regularizado (<code>!ev.pagamentoFotografo</code>).</li>
+          <li>Permite selecionar jogos individualmente ou em bloco, copiar a lista formatada de códigos para WhatsApp (com escape seguro de aspas duplas no HTML) e executar <code>batchRegularizarFotografia</code> (<code>regularizarFotografiaEmLote</code> no <code>EventosRepo.gs</code>), marcando todos como <code>Regularizado</code>, gerando os registos em <code>Pagamentos_PreAprovados</code> e gravando no Audit Trail.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>4.3 Regras Visuais e de Calendário (<code>calendar.js</code> &amp; <code>state.js</code>)</h3>
+    <ul>
+      <li><strong>Hierarquia de Cores:</strong> A cor de fundo do cartão é determinada por: 1º Cor individual manual do evento (<code>ev.cor</code>) &rarr; 2º Predefinição por <code>Tipo de Evento</code> em <code>Config Cores</code> &rarr; 3º Fallback automático (Cancelado/Adiado = <code>#d50000</code>, Jogo/Torneio = <code>#0b8043</code>, Direção = <code>#8e24aa</code>, Outros = <code>#e67c73</code>, Treino/Padrão = <code>#1a73e8</code>).</li>
+      <li><strong>Tags de Escalão:</strong> A etiqueta no topo do cartão usa a cor configurada para o <code>Escalão</code> em <code>Config Cores</code> (ou cor determinística da paleta pastel), calculando automaticamente a luminância para escolher texto escuro (<code>#1e293b</code>) ou branco (<code>#ffffff</code>).</li>
+      <li><strong>Interatividade:</strong> FullCalendar v6 em português (<code>timeGridWeek</code> por defeito, 08:00 às 24:00), criação rápida por seleção de bloco horário, edição por clique e atualização de horário por <em>drag-and-drop</em> / redimensionamento.</li>
+    </ul>
+
+    <h3>4.4 Especificação Exata da Exportação Client-Side (<code>js/eventos/export.js</code>)</h3>
+    <p>A janela unificada <strong>"📢 Mensagem Agenda"</strong> processa os eventos já filtrados em memória (<code>allEvents</code>) sem qualquer pedido ao servidor, suportando três formatos:</p>
+
+    <h4>A. Formato WhatsApp (<code>WHATSAPP</code>)</h4>
+    <p>Agrupa os eventos por dia cronológico, separa dias distintos com <code>-----------------------------</code> e formata cada evento rigorosamente com os caracteres <code>*</code>, <code>_</code> e <code>&gt;</code>:</p>
+    <pre><code>*📢 AGENDA DO FIM DE SEMANA ⚽*
+
+_*📅 Sábado, 28 de Novembro*_
+
+*Traquinas | XIRA2027 - Fase Regular*
+&gt; GRCP Casal do Rato vs PSAAC
+&gt; ⏰ 10:00
+&gt; 📍 Pavilhão Municipal de Arcena
+
+-----------------------------
+
+_*📅 Domingo, 29 de Novembro*_
+
+*Juniores | Campeonato Distrital SUB19 da III Divisão*
+&gt; VILAFRANQUESE vs PSAAC
+&gt; ⏰ 11:30
+&gt; 📍 Pavilhão José Mário Cerejo - Vila Franca de Xira</code></pre>
+
+    <h4>B. Formato PDF A4 (<code>PDF</code>)</h4>
+    <ul>
+      <li>Gerado localmente via <code>html2pdf.js</code> em formato A4 vertical.</li>
+      <li><strong>Cabeçalho:</strong> Exibe o logótipo <code>logo.png</code> à esquerda, o título visível extraído da caixa <em>"Título da Agenda"</em>, o subtítulo institucional (<code>PSAAC • Póvoa Santo Adrião Atlético Clube | {Filtro Mando}</code>) e, à direita, o período e data de emissão.</li>
+      <li><strong>Nome do Ficheiro Descarregado:</strong> Derivado diretamente do texto inserido na caixa <em>"Título da Agenda"</em> (sanitizado de emojis e caracteres inválidos para ficheiros, ex.: <code>AGENDA_DO_FIM_DE_SEMANA.pdf</code>).</li>
+      <li><strong>Estrutura do Corpo:</strong> Agrupado em banners de semanas (<code>SEMANA 1 (DD/MM A DD/MM)</code>) e sub-cabeçalhos por dia (<code>Sábado, 28 De Novembro</code>), com tabela de 5 colunas: <code>HORA</code> | <code>ESCALÃO</code> | <code>COMPETIÇÃO / TIPO</code> | <code>CONFRONTO / OBS.</code> | <code>LOCAL</code>.</li>
+    </ul>
+
+    <h4>C. Formato Códigos de Fotografia (<code>FOTOGRAFIA</code>)</h4>
+    <ul>
+      <li>Filtra estritamente os jogos no intervalo selecionado que possuam fotógrafo atribuído e cujo pagamento ainda não esteja regularizado, gerando a lista pronta a copiar para WhatsApp no formato <code>• `[AAAA.MM.DD-SIGLA] VISITADO x VISITANTE (@handle)`</code>.</li>
+    </ul>
+  </section>
+
+  <!-- SECÇÃO 5: MÓDULO 2 - GESTÃO DE ATLETAS E MEMBROS -->
+  <section class="spec-section" id="sec-modulo-atletas" data-phase="FASE_2">
+    <h2 class="section-title">5. Módulo 2: Gestão de Atletas, Membros &amp; Registo de Pagamentos <span class="badge b-p2">Fase 2 — Próximo Módulo</span></h2>
+    <p>Nova <em>Working View</em> (<code>atletas.html</code> + <code>js/atletas/</code>) ligada a uma segunda Google Sheet dedicada aos membros/atletas, aberta no backend através de <code>SpreadsheetApp.openById(WEB_CONFIG.SHEET_ATLETAS_ID)</code>.</p>
+
+    <h3>5.1 Funcionalidades e Interface</h3>
+    <ul>
+      <li><strong>Navegação Partilhada:</strong> Reutiliza o mesmo <code>sessionStorage</code> (<code>psaac_id_token</code>), <code>css/theme.css</code> e <code>js/core/*</code>. Possui botão <code>&larr; Portal</code> para regressar ao Hub.</li>
+      <li><strong>Vista em Tabela / Grelha por Escalão:</strong> Pesquisa instantânea (Nome, NIF, Nº Cédula/FPF) e filtros <code>multi-dropdown</code> por Escalão, Estado de Inscrição e Pendências.</li>
+      <li><strong>Avatares Automáticos:</strong> Cada linha exibe a fotografia do atleta carregada do Google Drive (<code>https://drive.google.com/thumbnail?id={FotoID}&amp;sz=w300</code> com <code>loading="lazy"</code>) ou um avatar com iniciais caso não exista foto.</li>
+      <li><strong>Tag de Auditoria de Dados em Falta:</strong> Calcula automaticamente quantos campos obrigatórios estão vazios na ficha do atleta e exibe um badge na tabela (ex.: <code>⚠️ 3 em falta</code> ou <code>✅ Completo</code>).</li>
+      <li><strong>Modal Ficha de Atleta (com Separadores):</strong>
+        <ol>
+          <li><code>👤 Dados Pessoais</code> (Nome completo, Data Nascimento, NIF, CC/Passaporte, Morada, Fotografia de Perfil).</li>
+          <li><code>⚽ Dados Desportivos</code> (Escalão, Nº Camisola, Posição, Nº Licença FPF/AFL, Estado Ativo/Inativo).</li>
+          <li><code>👨‍👩‍👦 Encarregado de Educação &amp; Contactos</code> (Nome EE, Grau Parentesco, Telemóvel, Email, Autorizações RGPD/Imagem).</li>
+          <li><code>📄 Documentação &amp; Exame Médico</code> (Data validade Exame Médico Desportivo + upload múltiplo de PDFs/fotos para o Google Drive com pré-visualização em pop-up).</li>
+          <li><code>💶 Pagamentos &amp; Quotas</code> (Histórico de pagamentos do membro com estado <code>Pré-Aprovação</code> / <code>Aprovado</code> / <code>Rejeitado</code> e botão <strong><code>+ Registar Pagamento</code></strong>).</li>
+        </ol>
+      </li>
+    </ul>
+
+    <h3>5.2 Fluxo de Registo de Pagamentos na Ficha do Membro (Maker)</h3>
+    <p>Qualquer utilizador autorizado a gerir atletas pode registar um recebimento associado a um membro sem ter acesso às contas oficiais do clube:</p>
+    <ul>
+      <li><strong>Campos do Registo:</strong> <code>Cláusula</code> (selecionada da tabela de cláusulas configuradas, ex.: <em>Taxa de Inscrição</em>, <em>Mensalidade Outubro</em>, <em>Kit Equipamento</em>, <em>Seguro Desportivo</em>), <code>Descrição</code> (texto livre/detalhe), <code>Valor (€)</code>, <code>Data Recebimento</code>, <code>Meio de Pagamento</code> (Numerário, MBWay, Transferência) e <code>Comprovativo</code> (anexo opcional no Drive).</li>
+      <li><strong>Estado Inicial Obrigatório:</strong> Ao gravar, o movimento recebe o ID <code>PAG-XXXX</code>, fica vinculado ao <code>AtletaID</code> e ao email do utilizador que registou (<code>RecebidoPor</code>), e entra com estado <code>PRE_APROVACAO</code>.</li>
+      <li><strong>Notificação Cruzada:</strong> Gera imediatamente uma notificação pendente visível no painel de alertas e no cartão do <strong>Módulo Financeiro</strong>.</li>
+    </ul>
+  </section>
+
+  <!-- SECÇÃO 6: MÓDULO 3 - GESTÃO FINANCEIRA, FOLHAS DE CAIXA & APROVAÇÕES -->
+  <section class="spec-section" id="sec-modulo-financeiro" data-phase="FASE_3">
+    <h2 class="section-title">6. Módulo 3: Gestão Financeira, Folhas de Caixa &amp; Aprovações <span class="badge b-p3">Fase 3</span></h2>
+    <p>Módulo dedicado à tesouraria e controlo contabilístico (<code>financeiro.html</code> + <code>js/financeiro/</code> + <code>FinanceiroRepo.gs</code>), garantindo a separação entre quem recebe valores no terreno e quem valida a entrada nas contas oficiais do clube.</p>
+
+    <h3>6.1 Princípio de Contabilização Oficial (Segregação Maker-Checker)</h3>
+    <div class="callout warn">
+      <strong>Regra Contabilística Inviolável:</strong> Nenhum movimento em estado <code>PRE_APROVACAO</code> ou <code>REJEITADO</code> soma nos saldos oficiais, relatórios de receitas ou extratos do clube. Apenas os registos explicitamente validados pela Tesouraria (estado <code>APROVADO</code>) integram as contas oficiais.
+    </div>
+
+    <h3>6.2 Estrutura de Dados Financeiros (Abas / Tabelas)</h3>
+    <ul>
+      <li><strong><code>Movimentos_Financeiros</code>:</strong> <code>ID</code> (<code>PAG-XXXX</code> / <code>MOV-XXXX</code>), <code>DataRegisto</code>, <code>DataMovimento</code>, <code>AtletaID</code> / <code>EventoID</code> (opcional, se associado a membro ou fotografia de jogo), <code>NomeMembro</code>, <code>ClausulaID</code>, <code>ClausulaNome</code>, <code>Descricao</code>, <code>Tipo</code> (<code>RECEITA</code> | <code>DESPESA</code>), <code>Valor</code>, <code>MeioPagamento</code>, <code>RecebidoPor</code> (email do utilizador que movimentou o dinheiro), <code>EstadoAprovacao</code> (<code>PRE_APROVACAO</code> | <code>APROVADO</code> | <code>REJEITADO</code>), <code>AprovadoPor</code>, <code>DataAprovacao</code>, <code>FolhaCaixaID</code>, <code>ComprovativoDriveID</code>, <code>MotivoRejeicao</code>.</li>
+      <li><strong><code>Clausulas_Financeiras</code>:</strong> <code>ID</code> (<code>CLS-XXXX</code>), <code>Nome</code> (ex.: <em>Inscrição Época</em>, <em>Mensalidade</em>, <em>Equipamento</em>, <em>Fotografia Jogo</em>, <em>Aluguer Pavilhão</em>), <code>ValorPadrao</code>, <code>Categoria</code>, <code>Ativa</code> (<code>SIM</code>/<code>NAO</code>).</li>
+      <li><strong><code>Folhas_Caixa</code>:</strong> <code>ID</code> (<code>CX-XXXX</code>), <code>ResponsavelEmail</code>, <code>DataAbertura</code>, <code>DataFecho</code>, <code>TotalPreAprovado</code>, <code>TotalAprovadoEntregue</code>, <code>Estado</code> (<code>ABERTA</code> | <code>EM_CONFERENCIA</code> | <code>FECHADA</code>).</li>
+    </ul>
+
+    <h3>6.3 Funcionalidades do Painel Financeiro</h3>
+    <ul>
+      <li><strong>Fila "Para Aprovar" (Painel da Tesoureira):</strong> Lista todos os movimentos em <code>PRE_APROVACAO</code> (incluindo os gerados na aba <code>Pagamentos_PreAprovados</code> pelo módulo de fotografia de jogos e os registados nas fichas de atletas), mostrando beneficiário/membro, cláusula, descrição, valor e botão de pré-visualização do comprovativo. Permite <strong>Aprovar</strong> (individual ou em lote) ou <strong>Rejeitar</strong> (com motivo obrigatório).</li>
+      <li><strong>Folhas de Caixa por Utilizador (Conta-Corrente de Cobradores):</strong> Cada dirigente/colaborador que movimenta dinheiro tem a sua folha de caixa ativa onde visualiza quanto dinheiro tem "em mão" ainda <em>Para Aprovar</em> versus quanto já foi conferido e entregue à tesoureira, facilitando o fecho de caixa semanal/mensal.</li>
+      <li><strong>Gestor de Cláusulas:</strong> Interface para a direção/tesouraria criar, editar valores padrão ou desativar cláusulas disponíveis nos formulários de pagamento.</li>
+    </ul>
+  </section>
+
+  <!-- SECÇÃO 7: MÓDULO 4 - ÁREA TÉCNICA / TREINADORES -->
+  <section class="spec-section" id="sec-modulo-treinadores" data-phase="FASE_3">
+    <h2 class="section-title">7. Módulo 4: Área Técnica / Treinadores <span class="badge b-p3">Fase 3</span></h2>
+    <p>Módulo especializado (<code>treinadores.html</code>) que cruza informação em modo de leitura dos Módulos 1 e 2 com ferramentas técnicas próprias ligadas por chaves estrangeiras (<code>EventoID</code> e <code>AtletaID</code>).</p>
+
+    <ul>
+      <li><strong>Consumo Cruzado (Sem Duplicação):</strong> O treinador vê apenas os jogos e treinos dos seus escalões (lidos de <code>EventosRepo</code> em modo <em>read-only</em>) e o respetivo plantel (lido de <code>AtletasRepo</code> com foto e estado do exame médico).</li>
+      <li><strong>Convocatórias &amp; Assiduidade:</strong> Seleção de atletas convocados por jogo (com bloqueio/aviso se o exame médico estiver caducado ou em falta), definição de hora/local de concentração, exportação de Convocatória (WhatsApp/PDF) e registo de presenças nos treinos.</li>
+      <li><strong>Unidades de Treino &amp; Repositório Técnico:</strong> Planeamento da sessão associado ao <code>EventoID</code> do treino e upload de esquemas/PDFs de exercícios para a pasta do treino no Google Drive.</li>
+      <li><strong>Notas Individuais &amp; Estatística:</strong> Registo de golos, minutos jogados e observações técnicas por atleta (visíveis apenas para equipa técnica e coordenação).</li>
+    </ul>
+  </section>
+
+  <!-- SECÇÃO 8: SISTEMAS TRANSVERSAIS -->
+  <section class="spec-section" id="sec-transversais" data-phase="CORE">
+    <h2 class="section-title">8. Sistemas Transversais (Concorrência, Logs, Drive, Alertas, RBAC)</h2>
+
+    <h3>8.1 Gestão de Concorrência (Bloqueio Otimista + LockService + Smart Polling) <span class="badge b-p1">Fase 1 ✅</span></h3>
+    <ul>
+      <li><strong>Escrita Atómica (<code>LockService</code>):</strong> Todas as operações de escrita no Apps Script usam <code>LockService.getScriptLock().waitLock(10000)</code> (ou <code>15000</code> em operações em lote) para impedir corrupção de linhas em pedidos simultâneos.</li>
+      <li><strong>Controlo de Concorrência Otimista (<code>expectedLastMod</code>):</strong> Ao abrir um evento/ficha, o frontend guarda o timestamp <code>ultimaModificacao</code> original. Ao submeter alterações, envia esse valor como <code>expectedLastMod</code>. O backend compara-o com a célula atual no Sheets antes de gravar: se diferirem, rejeita a gravação silenciosa, devolve o estado atual do servidor e o frontend pergunta ao utilizador se pretende recarregar os dados novos ou forçar a gravação.</li>
+      <li><strong>Smart Polling (<code>js/core/api.js</code>):</strong> Sincronização automática silenciosa a cada 60 segundos apenas quando o separador está visível (<code>document.visibilityState === 'visible'</code>) e nenhum modal de edição está aberto.</li>
+    </ul>
+
+    <h3>8.2 Histórico de Auditoria (Audit Logs Campo-a-Campo) <span class="badge b-p1">Fase 1 ✅</span></h3>
+    <p>Implementado no backend em <code>LogsRepo.gs</code>, gravando automaticamente na folha <code>Logs</code> sem depender do cliente:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Data/Hora</th>
+          <th>Utilizador</th>
+          <th>Módulo</th>
+          <th>Ação</th>
+          <th>ID Registo</th>
+          <th>Referência</th>
+          <th>Campo Alterado</th>
+          <th>Valor Anterior</th>
+          <th>Valor Novo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>10/12/2026 14:32:10</td>
+          <td>treinador@psaac.pt</td>
+          <td>EVENTOS</td>
+          <td>EDITAR</td>
+          <td>SPT-A1B2C3D4</td>
+          <td>Juvenis - Jogo vs SLB</td>
+          <td>Hora Inicio</td>
+          <td>15:00</td>
+          <td>16:30</td>
+        </tr>
+        <tr>
+          <td>10/12/2026 18:05:44</td>
+          <td>st3ps.pro@gmail.com</td>
+          <td>EVENTOS</td>
+          <td>EDITAR</td>
+          <td>SPT-E5F6G7H8</td>
+          <td>Benjamins E2 - PSAAC vs PATAMEIRAS</td>
+          <td>Pagamento Fotógrafo (Lote)</td>
+          <td>Pendente</td>
+          <td>Regularizado</td>
+        </tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>Na edição, o servidor compara cada campo antes e depois da gravação (<em>diff</em>) e regista apenas os campos que sofreram alteração real.</li>
+      <li>O frontend permite consultar o histórico contextual dentro do modal de cada evento/atleta/movimento (<code>🕒 Ver Histórico</code>) e numa vista global para administradores.</li>
+    </ul>
+
+    <h3>8.3 Gestão Documental e Imagens via Google Drive <span class="badge b-p2">Fase 2</span></h3>
+    <ul>
+      <li><strong>Arrumação Automática (<code>DriveRepo.gs</code>):</strong> O Apps Script cria hierarquias de pastas automaticamente no Google Drive (ex.: <code>PSAAC_Gestao/Eventos/2026-12/{ID}/</code>, <code>PSAAC_Gestao/Atletas/{ID}_{Nome}/</code> ou <code>PSAAC_Gestao/Financeiro/Comprovativos/</code>) e guarda os ficheiros enviados em Base64.</li>
+      <li><strong>Pop-up Universal (iOS, Android, Desktop):</strong> Os PDFs e imagens anexados são visualizados dentro da própria app num modal com <code>&lt;iframe src="https://drive.google.com/file/d/{FILE_ID}/preview"&gt;</code>, evitando bloqueios de cookies de terceiros comuns no OneDrive em Safari/iOS.</li>
+    </ul>
+
+    <h3>8.4 Motor Unificado de Regras, Alertas e Automações <span class="badge b-p3">Fase 3 — Implementação Conjunta</span></h3>
+    <p>Por decisão arquitetural, todo o sistema de notificações (UI em tempo real + triggers de servidor) será montado em conjunto após a conclusão dos módulos principais para garantir uma arquitetura transversal uniforme:</p>
+    <ul>
+      <li><strong>Auditoria Client-Side em Tempo Real (<code>js/core/notifications.js</code>):</strong> Avalia regras declarativas sempre que os dados são carregados ou editados, alimentando o ícone de Sino <code>🔔</code> no cabeçalho e os badges nos cartões do Portal:
+        <ul>
+          <li><em>Eventos Urgentes (&le; 7 dias):</em> Jogos/Jogos de Treino com estado <code>Planeado</code> ou <code>Em Confirmação</code> geram alerta crítico (vermelho) e ícone <code>⚠️</code> no calendário.</li>
+          <li><em>Eventos em Janela de Preparação (~18 dias):</em> Jogos com estado <code>Planeado</code> geram alerta de aviso (amarelo) para iniciar contactos e pedidos de policiamento/alteração.</li>
+          <li><em>Cobertura Fotográfica de Jogos:</em> Alerta de jogos em casa próximos sem fotógrafo atribuído (<code>!ev.fotografo</code>) e resumo de jogos pendentes de pagamento.</li>
+          <li><em>Fichas de Atletas Incompletas &amp; Exames Médicos:</em> Contagem automática de campos obrigatórios em branco e exames médicos a expirar nos próximos 30 dias.</li>
+          <li><em>Pagamentos em Pré-Aprovação:</em> Contagem automática de movimentos pendentes de validação financeira (atletas e fotografia), gerando badge no cartão do <strong>Módulo Financeiro</strong>.</li>
+        </ul>
+      </li>
+      <li><strong>Triggers Agendados &amp; Integração Email/Webhooks (<code>MailService.gs</code>):</strong> Acionador diário às 09:00 no Apps Script para envio de resumo de alertas críticos via <code>GmailApp</code> / webhooks (n8n/WhatsApp); botões de envio direto de emails nos eventos (atualizando automaticamente <code>Notificado = Sim</code>); e gatilhos <code>On form submit</code> para importar inscrições de Google Forms.</li>
+    </ul>
+
+    <h3>8.5 Controlo de Acesso Granular (ABAC / RBAC) <span class="badge b-p1">Auth.gs Ativo</span></h3>
+    <p>A aba <code>Utilizadores</code> suporta regras declarativas por atributos, validadas obrigatoriamente no backend (<code>Auth.gs</code>) antes de devolver ou gravar dados, e espelhadas na UI:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Nome</th>
+          <th>Role</th>
+          <th>Modulos</th>
+          <th>Fontes</th>
+          <th>Escaloes</th>
+          <th>Tipos</th>
+          <th>PermissaoFinanceira</th>
+          <th>PodeApagar</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>st3ps.pro@gmail.com</td>
+          <td>Miguel Passos</td>
+          <td>ADMIN</td>
+          <td>*</td>
+          <td>*</td>
+          <td>*</td>
+          <td>*</td>
+          <td>APROVADOR</td>
+          <td>SIM</td>
+        </tr>
+        <tr>
+          <td>tesoureira@psaac.pt</td>
+          <td>Tesouraria PSAAC</td>
+          <td>EDITOR</td>
+          <td>ATLETAS, FINANCEIRO</td>
+          <td>*</td>
+          <td>*</td>
+          <td>*</td>
+          <td>APROVADOR</td>
+          <td>SIM</td>
+        </tr>
+        <tr>
+          <td>treinador@psaac.pt</td>
+          <td>Treinador Juvenis</td>
+          <td>EDITOR</td>
+          <td>EVENTOS, TREINADORES</td>
+          <td>DESPORTO</td>
+          <td>Juvenis</td>
+          <td>Jogo, Jogo de Treino</td>
+          <td>NENHUMA</td>
+          <td>NAO</td>
+        </tr>
+        <tr>
+          <td>alugueres@psaac.pt</td>
+          <td>Gestor Pavilhão</td>
+          <td>EDITOR</td>
+          <td>EVENTOS</td>
+          <td>DIRECAO</td>
+          <td>*</td>
+          <td>Aluguer</td>
+          <td>COBRADOR</td>
+          <td>SIM</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout warn">
+      <strong>Nota de Segurança:</strong> O frontend oculta botões, abas e opções de filtro com base no objeto <code>perms</code> devolvido no login, mas o backend (<code>Auth.gs</code>) valida sempre as permissões de leitura, escrita e aprovação financeira em cada pedido HTTP <code>POST</code>.
+    </div>
+  </section>
+
+  <!-- SECÇÃO 9: CHANGELOG -->
+  <section class="spec-section" id="sec-changelog" data-phase="META">
+    <h2 class="section-title">9. Changelog da Especificação</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:15%;">Data</th>
+          <th style="width:15%;">Versão</th>
+          <th style="width:70%;">Descrição das Alterações</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>10/12/2026</td>
+          <td>v1.0</td>
+          <td>Criação da especificação arquitetural completa: Protocolo para LLMs, Portal + Módulos isolados (Eventos, Atletas, Treinadores), Exportação 100% client-side (WhatsApp + PDF A4), Bloqueio Otimista, Audit Logs campo-a-campo, Google Drive, Motor de Notificações, Integração Email/Forms e modelo ABAC/RBAC.</td>
+        </tr>
+        <tr>
+          <td>10/12/2026</td>
+          <td>v1.1</td>
+          <td>Adição do fluxo de registo de pagamentos associados a membros (por cláusulas, descrição e valor) em estado <code>PRE_APROVACAO</code> na Secção 5.2, criação da nova <strong>Secção 6 (Módulo 3: Gestão Financeira, Folhas de Caixa &amp; Aprovações)</strong> com segregação Maker-Checker para a tesouraria, integração do alerta financeiro na Secção 8.4 e adição do atributo <code>PermissaoFinanceira</code> (<code>COBRADOR</code> / <code>APROVADOR</code>) na matriz ABAC/RBAC da Secção 8.5.</td>
+        </tr>
+        <tr>
+          <td>10/12/2026</td>
+          <td>v1.2</td>
+          <td>Atualização do nome do repositório para <code>mst3ps/gestao-psaac</code> (branch <code>dev</code> em <code>C:\projetos\gestao-psaac</code>), adição da <strong>Secção 2.2 (Estado Atual de Implementação — Checkpoint Fase 1)</strong> detalhando os ficheiros já criados e os restantes entregáveis imediatos.</td>
+        </tr>
+        <tr>
+          <td>10/12/2026</td>
+          <td>v1.3</td>
+          <td>Validação e encerramento de todo o frontend da Fase 1 após revisão de <code>js/eventos/main.js</code> e <code>js/eventos/export.js</code> (exportação client-side WhatsApp e PDF A4 via <code>html2pdf.js</code>, Smart Polling de 60s e gestão de modais/filtros).</td>
+        </tr>
+        <tr>
+          <td>10/12/2026</td>
+          <td>v1.4</td>
+          <td>Conclusão de todo o código da Fase 1 com a entrega dos 6 ficheiros modulares do backend Google Apps Script (<code>Config.gs</code>, <code>Auth.gs</code>, <code>Helpers.gs</code>, <code>LogsRepo.gs</code>, <code>EventosRepo.gs</code> e <code>Api.gs</code>).</td>
+        </tr>
+        <tr>
+          <td>10/12/2026</td>
+          <td>v1.5</td>
+          <td><strong>Conclusão &amp; Validação E2E da Fase 1 (Pronta para Merge <code>dev</code> &rarr; <code>main</code>):</strong> Documentação completa do novo submódulo de <strong>📸 Fotografia &amp; Pagamentos em Série</strong> (<code>js/eventos/fotografia.js</code>, geração automática de códigos <code>[AAAA.MM.DD-SIGLA] VISITADO x VISITANTE (@handle)</code>, sincronização automática de fotógrafos na <code>Base de Dados</code>, cópia WhatsApp em bloco e ação <code>batchRegularizarFotografia</code> / <code>regularizarFotografiaEmLote()</code> que gera registos em <code>Pagamentos_PreAprovados</code>). Alinhamento da assinatura <code>autenticarPedido(idToken)</code> no <code>Api.gs</code> e consolidação do <strong>Motor Transversal de Notificações e Automações</strong> na Fase 3 para ser implementado em conjunto para todos os módulos.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+</div>
+</body>
+</html>
