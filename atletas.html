@@ -6,6 +6,7 @@
   <title>Gestão de Membros — PSAAC</title>
   <link rel="icon" type="image/png" href="logo.png">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <link rel="stylesheet" href="css/theme.css">
   <style>
     .membros-wrap { max-width: 1280px; width: 100%; margin: 0 auto; padding: 18px 22px 60px; }
@@ -39,11 +40,36 @@
     .chk-grid input[type="checkbox"] { width: auto; margin: 0; }
     .header-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; justify-content: center; }
     .header-filters input, .header-filters select { width: auto; min-width: 170px; }
+
+    /* Alternador de Vista & Cartões por Escalão */
+    .view-switcher { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .view-switcher-btns { display: flex; gap: 8px; }
+    .escalao-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .escalao-card-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid #f1f3f4; margin-bottom: 12px;
+    }
+    .escalao-card-header h3 { margin: 0; font-size: 16px; color: var(--psaac-dark); }
+    .escalao-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+    .escalao-col-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+    .escalao-col-box h4 { margin: 0 0 8px; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); }
+    .membro-mini-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 6px 8px; background: var(--surface); border: 1px solid #e2e8f0;
+      border-radius: 6px; margin-bottom: 6px; font-size: 12.5px; cursor: pointer;
+    }
+    .membro-mini-row:hover { border-color: var(--primary); background: #f0f7ff; }
+    .ts-pill { font-size: 11px; color: var(--text-muted); background: #f1f5f9; padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
+
     @media (max-width: 820px) {
       .topbar { flex-direction: column; align-items: stretch; padding: 10px 14px; }
       .header-left, .header-filters, .header-right { width: 100%; justify-content: flex-start; align-items: stretch; }
       .header-filters input, .header-filters select { width: 100%; }
       .header-right { flex-direction: row; justify-content: space-between; align-items: center; }
+      .escalao-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -55,8 +81,9 @@
       <img src="logo.png" alt="PSAAC" class="header-logo">
       <div class="header-title-stack">
         <h1 class="header-title">Gestão de Membros — PSAAC</h1>
-        <div class="header-actions">
+        <div class="header-actions" style="flex-wrap: wrap;">
           <button id="btnNovoMembro" class="btn btn-green">+ Novo Membro</button>
+          <button id="btnGerarTodasEmergencia" class="btn btn-outline" title="Gera e compila todas as fichas de emergência ativas numa pasta do Drive">🚨 Gerar Todas as Folhas</button>
         </div>
       </div>
     </div>
@@ -92,7 +119,17 @@
       <div class="kpi-card"><small>Pagamentos Pré-Aprovados</small><strong id="kpiTotalPreAprovados">0</strong></div>
     </div>
 
-    <div class="membros-table-wrap">
+    <!-- Alternador de Vista -->
+    <div class="view-switcher">
+      <div class="view-switcher-btns">
+        <button type="button" id="btnVistaTabela" class="tab-btn active">📋 Lista Geral</button>
+        <button type="button" id="btnVistaEscaloes" class="tab-btn">🏟️ Por Escalão (Atletas &amp; Equipa Técnica)</button>
+      </div>
+      <span id="statusGeracaoGlobal" style="font-size: 12.5px; color: var(--primary); font-weight: 500;"></span>
+    </div>
+
+    <!-- VISTA 1: TABELA GERAL -->
+    <div id="secVistaTabela" class="membros-table-wrap">
       <table class="membros-tbl">
         <thead>
           <tr>
@@ -102,7 +139,7 @@
             <th>Categorias &amp; Escalões</th>
             <th>Contacto</th>
             <th>Sandes</th>
-            <th>Estúdio</th>
+            <th>Últ. Ficha Emergência</th>
             <th>Estado Ficha</th>
           </tr>
         </thead>
@@ -111,17 +148,24 @@
         </tbody>
       </table>
     </div>
+
+    <!-- VISTA 2: POR ESCALÃO (ATLETAS & EQUIPA TÉCNICA) -->
+    <div id="secVistaEscaloes" class="hidden"></div>
   </main>
 
   <!-- MODAL FICHA ÚNICA DE MEMBRO -->
   <div id="modalMembro" class="modal-overlay hidden">
     <div class="modal-card modal-lg" style="max-width: 960px;">
-      <div class="modal-header">
+      <div class="modal-header" style="gap: 12px; flex-wrap: wrap;">
         <div>
           <h2 id="modalMembroTitulo">Novo Membro</h2>
           <small id="modalMembroSubtitulo" style="color: var(--text-muted); font-size: 12px;">ID único atribuído automaticamente pelo sistema</small>
         </div>
-        <button type="button" id="btnFecharModalMembro" class="close-btn">&times;</button>
+        <div style="display:flex;align-items:center;gap:10px;margin-left:auto;">
+          <span id="badgeUltimaFichaIndividual" class="ts-pill hidden"></span>
+          <button type="button" id="btnGerarFichaIndividual" class="btn btn-outline" title="Gera o PDF da Ficha de Emergência, guarda no Drive e abre pré-visualização">🚨 Ficha de Emergência</button>
+          <button type="button" id="btnFecharModalMembro" class="close-btn">&times;</button>
+        </div>
       </div>
 
       <div class="modal-body">
