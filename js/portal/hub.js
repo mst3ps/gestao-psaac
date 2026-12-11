@@ -11,8 +11,11 @@ function onGoogleCredential(response) {
 // Mantém compatibilidade caso algo invoque globalmente
 window.handleCredentialResponse = onGoogleCredential;
 
+let gsiInitialized = false;
+
 function inicializarGsi() {
-  if (!window.google?.accounts?.id) return false;
+  if (gsiInitialized || !window.google?.accounts?.id) return gsiInitialized;
+  gsiInitialized = true;
   window.google.accounts.id.initialize({
     client_id: APP_CONFIG.CLIENT_ID,
     callback: onGoogleCredential
