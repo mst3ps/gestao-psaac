@@ -14,12 +14,28 @@ window.handleCredentialResponse = onGoogleCredential;
 let gsiInitialized = false;
 
 function inicializarGsi() {
-  if (gsiInitialized || !window.google?.accounts?.id) return gsiInitialized;
-  gsiInitialized = true;
-  window.google.accounts.id.initialize({
-    client_id: APP_CONFIG.CLIENT_ID,
-    callback: onGoogleCredential
-  });
+  if (!window.google?.accounts?.id) return false;
+
+  if (!gsiInitialized) {
+    gsiInitialized = true;
+    window.google.accounts.id.initialize({
+      client_id: APP_CONFIG.CLIENT_ID,
+      callback: onGoogleCredential
+    });
+  }
+
+  const btnContainer = document.querySelector('.g_id_signin');
+  if (btnContainer && btnContainer.childElementCount === 0) {
+    window.google.accounts.id.renderButton(btnContainer, {
+      type: 'standard',
+      shape: 'rectangular',
+      theme: 'outline',
+      text: 'signin_with',
+      size: 'large',
+      logo_alignment: 'left'
+    });
+  }
+
   return true;
 }
 
