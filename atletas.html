@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestão de Membros — PSAAC</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .membros-wrap { max-width: 1280px; width: 100%; margin: 0 auto; padding: 18px 22px 60px; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .kpi-card small { color: var(--text-muted); font-size: 12px; display: block; margin-bottom: 2px; }
+    .kpi-card strong { font-size: 20px; color: var(--text); }
+    .membros-table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
+    table.membros-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.membros-tbl th, table.membros-tbl td { padding: 10px 12px; border-bottom: 1px solid #f1f3f4; text-align: left; vertical-align: middle; }
+    table.membros-tbl th { background: #f8fafc; font-weight: 600; color: var(--text-muted); font-size: 12px; }
+    table.membros-tbl tr:hover td { background: #f8fafc; cursor: pointer; }
+    .avatar-cell {
+      width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+      background: #e8f5e9; display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 700; color: var(--psaac-dark); font-size: 13px; overflow: hidden; flex-shrink: 0;
+    }
+    .pill-cat { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11.5px; font-weight: 600; margin: 2px 4px 2px 0; }
+    .cat-ATLETA { background: #dcfce7; color: #166534; }
+    .cat-TREINADOR { background: #e8f0fe; color: #1a73e8; }
+    .cat-PCS { background: #fef3c7; color: #92400e; }
+    .badge-warn { background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; }
+    .badge-ok { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; }
+    .tabs-bar { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+    .tab-btn { background: #f1f3f4; border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--text); }
+    .tab-btn.active { background: var(--green); color: #fff; border-color: var(--green); }
+    .tab-panel.hidden { display: none; }
+    .papel-box { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #f8fafc; }
+    .chk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-top: 10px; }
+    .chk-grid label { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 500; color: var(--text); cursor: pointer; margin: 0; }
+    .chk-grid input[type="checkbox"] { width: auto; margin: 0; }
+    .header-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; justify-content: center; }
+    .header-filters input, .header-filters select { width: auto; min-width: 170px; }
+    @media (max-width: 820px) {
+      .topbar { flex-direction: column; align-items: stretch; padding: 10px 14px; }
+      .header-left, .header-filters, .header-right { width: 100%; justify-content: flex-start; align-items: stretch; }
+      .header-filters input, .header-filters select { width: 100%; }
+      .header-right { flex-direction: row; justify-content: space-between; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="header-left">
+      <a href="index.html" class="btn-back-portal">← Portal</a>
+      <img src="logo.png" alt="PSAAC" class="header-logo">
+      <div class="header-title-stack">
+        <h1 class="header-title">Gestão de Membros — PSAAC</h1>
+        <div class="header-actions">
+          <button id="btnNovoMembro" class="btn btn-green">+ Novo Membro</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-filters">
+      <input type="search" id="filtroPesquisaMembro" placeholder="Pesquisar nome, MEM-XXXX, CC..." style="min-width: 220px;">
+      <select id="filtroCategoriaMembro">
+        <option value="TODOS">Todas as Categorias</option>
+        <option value="ATLETA">⚽ Atletas</option>
+        <option value="TREINADOR">📋 Equipa Técnica</option>
+        <option value="PCS">🛡️ Operacionais / PCS</option>
+      </select>
+      <select id="filtroEscalaoMembro">
+        <option value="TODOS">Todos os Escalões</option>
+      </select>
+    </div>
+
+    <div class="header-right">
+      <div class="user-row">
+        <button id="btnSyncMembros" class="btn-sync" title="Sincronizar">↻</button>
+        <span id="userEmailPill" class="user-pill"></span>
+        <button id="btnLogoutMembros" class="btn-link">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="membros-wrap">
+    <div class="kpi-strip">
+      <div class="kpi-card"><small>Pessoas Únicas</small><strong id="kpiTotalPessoas">0</strong></div>
+      <div class="kpi-card"><small>Vínculos Atleta</small><strong id="kpiTotalAtletas">0</strong></div>
+      <div class="kpi-card"><small>Equipa Técnica</small><strong id="kpiTotalTreinadores">0</strong></div>
+      <div class="kpi-card"><small>Operacionais / PCS</small><strong id="kpiTotalPcs">0</strong></div>
+      <div class="kpi-card"><small>Pagamentos Pré-Aprovados</small><strong id="kpiTotalPreAprovados">0</strong></div>
+    </div>
+
+    <div class="membros-table-wrap">
+      <table class="membros-tbl">
+        <thead>
+          <tr>
+            <th>Foto</th>
+            <th>ID</th>
+            <th>Nome Completo</th>
+            <th>Categorias &amp; Escalões</th>
+            <th>Contacto</th>
+            <th>Sandes</th>
+            <th>Estúdio</th>
+            <th>Estado Ficha</th>
+          </tr>
+        </thead>
+        <tbody id="listaMembrosBody">
+          <tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);">A carregar membros...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- MODAL FICHA ÚNICA DE MEMBRO -->
+  <div id="modalMembro" class="modal-overlay hidden">
+    <div class="modal-card modal-lg" style="max-width: 960px;">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalMembroTitulo">Novo Membro</h2>
+          <small id="modalMembroSubtitulo" style="color: var(--text-muted); font-size: 12px;">ID único atribuído automaticamente pelo sistema</small>
+        </div>
+        <button type="button" id="btnFecharModalMembro" class="close-btn">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="tabs-bar">
+          <button type="button" class="tab-btn active" data-tab="tabPessoais">👤 Dados Pessoais &amp; Saúde</button>
+          <button type="button" class="tab-btn" data-tab="tabContactos">👨‍👩‍👦 Contactos</button>
+          <button type="button" class="tab-btn" data-tab="tabPapeis">⚽ Categorias, Kits &amp; Docs</button>
+          <button type="button" class="tab-btn" data-tab="tabDrive">📄 Anexos Google Drive</button>
+          <button type="button" class="tab-btn" data-tab="tabPagamentos">💶 Pagamentos (Pré-Aprovação)</button>
+        </div>
+
+        <!-- TAB 1: DADOS PESSOAIS & SAÚDE -->
+        <div id="tabPessoais" class="tab-panel">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;background:#f8fafc;padding:10px 12px;border-radius:8px;border:1px solid var(--border);flex-wrap:wrap;">
+            <div id="membroFotoPreview" class="avatar-cell" style="width:56px;height:56px;font-size:18px;">?</div>
+            <div style="flex:1;min-width:220px;">
+              <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;color:var(--text-muted);">Foto de Cartão (Upload para Google Drive)</label>
+              <input type="file" id="inpFotoCartao" accept="image/*" style="padding:4px;">
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;cursor:pointer;">
+              <input type="checkbox" id="chkFotosEstudio" style="width:auto;margin:0;"> Sessão Fotos de Estúdio realizada
+            </label>
+          </div>
+
+          <div class="section-label">Identificação &amp; Morada</div>
+          <div class="grid-3">
+            <div class="form-group"><label>Nome Completo *</label><input type="text" id="mNomeCompleto" required></div>
+            <div class="form-group"><label>Alcunha</label><input type="text" id="mAlcunha"></div>
+            <div class="form-group"><label>Data de Nascimento</label><input type="date" id="mDataNascimento"></div>
+            <div class="form-group"><label>Telemóvel</label><input type="tel" id="mTelemovel"></div>
+            <div class="form-group"><label>Email</label><input type="email" id="mEmail"></div>
+            <div class="form-group"><label>Morada / Localidade</label><input type="text" id="mMorada"></div>
+            <div class="form-group"><label>Tipo Documento ID</label><select id="mTipoDocId"></select></div>
+            <div class="form-group"><label>Número CC / Doc.</label><input type="text" id="mNumeroCC"></div>
+            <div class="form-group"><label>Número de Utente</label><input type="text" id="mNumeroUtente"></div>
+            <div class="form-group"><label>Nº Sócio (Referência)</label><input type="text" id="mNumeroSocio"></div>
+            <div class="form-group"><label>Tipo de Sandes (Partilhado)</label><select id="mTipoSandes"></select></div>
+          </div>
+
+          <div class="section-label">Informação Clínica &amp; Saúde</div>
+          <div class="grid-3">
+            <div class="form-group"><label>Doenças Crónicas</label><input type="text" id="mDoencasCronicas"></div>
+            <div class="form-group"><label>Medicação Regular</label><input type="text" id="mMedicacaoRegular"></div>
+            <div class="form-group"><label>Alergias</label><input type="text" id="mAlergias"></div>
+          </div>
+          <div class="form-group"><label>Observações de Saúde / Adicionais</label><input type="text" id="mObsSaude"></div>
+        </div>
+
+        <!-- TAB 2: CONTACTOS -->
+        <div id="tabContactos" class="tab-panel hidden">
+          <div class="section-label">1.º Contacto (Encarregado de Educação / Emergência)</div>
+          <div class="grid-3">
+            <div class="form-group"><label>Parentesco</label><select id="c1Parentesco"></select></div>
+            <div class="form-group"><label>Nome (Primeiro e Último)</label><input type="text" id="c1Nome"></div>
+            <div class="form-group"><label>Telemóvel</label><input type="tel" id="c1Telemovel"></div>
+            <div class="form-group"><label>Email</label><input type="email" id="c1Email"></div>
+            <div class="form-group"><label>Morada</label><input type="text" id="c1Morada"></div>
+            <div class="form-group"><label>Observação</label><input type="text" id="c1Obs"></div>
+          </div>
+
+          <div class="section-label">2.º Contacto</div>
+          <div class="grid-3">
+            <div class="form-group"><label>Parentesco</label><select id="c2Parentesco"></select></div>
+            <div class="form-group"><label>Nome (Primeiro e Último)</label><input type="text" id="c2Nome"></div>
+            <div class="form-group"><label>Telemóvel</label><input type="tel" id="c2Telemovel"></div>
+            <div class="form-group"><label>Email</label><input type="email" id="c2Email"></div>
+            <div class="form-group"><label>Morada</label><input type="text" id="c2Morada"></div>
+            <div class="form-group"><label>Observação</label><input type="text" id="c2Obs"></div>
+          </div>
+
+          <div class="section-label">Outro Contacto</div>
+          <div class="grid-3">
+            <div class="form-group"><label>Parentesco</label><select id="c3Parentesco"></select></div>
+            <div class="form-group"><label>Nome (Primeiro e Último)</label><input type="text" id="c3Nome"></div>
+            <div class="form-group"><label>Telemóvel</label><input type="tel" id="c3Telemovel"></div>
+            <div class="form-group"><label>Email</label><input type="email" id="c3Email"></div>
+            <div class="form-group"><label>Morada</label><input type="text" id="c3Morada"></div>
+            <div class="form-group"><label>Observação</label><input type="text" id="c3Obs"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: PAPÉIS / CATEGORIAS -->
+        <div id="tabPapeis" class="tab-panel hidden">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <button type="button" class="btn btn-outline" id="btnAddPapelAtleta">+ Adicionar Papel Atleta</button>
+            <button type="button" class="btn btn-outline" id="btnAddPapelTreinador">+ Adicionar Papel Treinador</button>
+            <button type="button" class="btn btn-outline" id="btnAddPapelPcs">+ Adicionar Papel PCS / Operacional</button>
+          </div>
+          <div id="listaPapeisContainer"></div>
+        </div>
+
+        <!-- TAB 4: ANEXOS GOOGLE DRIVE -->
+        <div id="tabDrive" class="tab-panel hidden">
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+            <input type="file" id="inpDocumentosMembro" multiple accept=".pdf,image/*" style="width:auto;flex:1;">
+            <button type="button" id="btnUploadDocumentos" class="btn btn-green">⬆️ Enviar para Pasta do Membro</button>
+          </div>
+          <div id="listaAnexosDrive" style="font-size:13px;color:var(--text-muted);">Guarda o membro primeiro ou seleciona ficheiros para anexar.</div>
+        </div>
+
+        <!-- TAB 5: PAGAMENTOS EM PRÉ-APROVAÇÃO -->
+        <div id="tabPagamentos" class="tab-panel hidden">
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;">
+            <div class="section-label" style="margin-top:0;">+ Registar Pagamento (Entra em Pré-Aprovação)</div>
+            <div class="grid-2">
+              <div class="form-group"><label>Cláusula (Tabela Param)</label><select id="pagClausula"></select></div>
+              <div class="form-group"><label>Valor (€) — Editável</label><input type="number" step="0.01" id="pagValor"></div>
+              <div class="form-group">
+                <label>Meio de Pagamento</label>
+                <select id="pagMeio">
+                  <option value="Numerário">Numerário</option>
+                  <option value="MBWay">MBWay</option>
+                  <option value="Transferência">Transferência</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Data Recebimento</label><input type="date" id="pagData"></div>
+            </div>
+            <div class="form-group"><label>Descrição / Nota</label><input type="text" id="pagDescricao" placeholder="Ex.: Pagamento kit treino / caso especial..."></div>
+            <button type="button" id="btnRegistarPagamento" class="btn btn-green">💶 Registar em Pré-Aprovação</button>
+          </div>
+
+          <div class="section-label">Histórico de Pagamentos do Membro</div>
+          <div id="listaPagamentosMembro" style="font-size:13px;color:var(--text-muted);">Sem pagamentos registados.</div>
+        </div>
+
+        <div class="modal-footer">
+          <span style="font-size:12px;color:var(--text-muted);">Dados comuns sincronizados entre todos os papéis</span>
+          <div class="footer-right">
+            <button type="button" id="btnCancelarMembro" class="btn btn-outline">Cancelar</button>
+            <button type="button" id="btnGuardarMembro" class="btn btn-green">💾 Guardar Membro</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="js/atletas/main.js"></script>
+</body>
+</html>
