@@ -161,8 +161,8 @@
     <p>Documento Mestre de Arquitetura, Módulos, Regras de Negócio, Segurança e Evolução para o Póvoa de Santo Adrião Atlético Clube (PSAAC).</p>
     <div class="meta-strip">
       <span class="meta-chip"><strong>Repositório GitHub:</strong> mst3ps/gestao-psaac</span>
-      <span class="meta-chip"><strong>Branch Ativa:</strong> main (Merge dev &rarr; main pronto)</span>
-      <span class="meta-chip"><strong>Versão Spec:</strong> 1.5 (10 Dezembro 2026)</span>
+      <span class="meta-chip"><strong>Branch de Trabalho:</strong> dev (Merge concluído para main)</span>
+      <span class="meta-chip"><strong>Versão Spec:</strong> 1.6 (11 Dezembro 2026)</span>
       <span class="meta-chip"><strong>Stack Atual:</strong> GitHub Pages (Vanilla JS ES Modules) + Google Apps Script + Google Sheets + Google Drive</span>
       <span class="meta-chip"><strong>Alvo Futuro:</strong> Base de Dados Relacional (PostgreSQL / Supabase)</span>
     </div>
@@ -243,7 +243,7 @@
 
   <!-- SECÇÃO 2: ARQUITETURA MODULAR DE FICHEIROS & ESTADO ATUAL -->
   <section class="spec-section" id="sec-estrutura-ficheiros" data-phase="FASE_1">
-    <h2 class="section-title">2. Arquitetura Modular de Ficheiros &amp; Estado Atual <span class="badge b-p1">Fase 1 — Concluída &amp; Validada</span></h2>
+    <h2 class="section-title">2. Arquitetura Modular de Ficheiros &amp; Estado Atual <span class="badge b-p1">Fase 1 — Concluída &amp; Em Produção</span></h2>
     <p>Para facilitar a manutenção, o debug isolado e a adição/remoção de ferramentas sem efeitos colaterais, o projeto divide-se na seguinte estrutura:</p>
 
     <div class="grid-2">
@@ -263,13 +263,13 @@
 └── js/
     ├── core/               # Núcleo partilhado por TODOS os módulos
     │   ├── config.js       # API_URL, CLIENT_ID, MODULES_REGISTRY
-    │   ├── auth.js         # Login GIS, token, logout, guarda de rota
+    │   ├── auth.js         # Sessão, token, logout, guarda de rota
     │   ├── api.js          # apiRequest(), smart polling, gestão erros
     │   ├── ui.js           # Toasts, modais, multi-dropdowns, chips
     │   ├── attachments.js  # [Fase 2] Upload Drive + Pop-up iframe
-    │   └── notifications.js# [Fase 2/3] Motor unificado de alertas (Sino)
+    │   └── notifications.js# [Fase 3] Motor unificado de alertas (Sino)
     ├── portal/
-    │   └── hub.js          # Renderiza cartões das ferramentas ativas
+    │   └── hub.js          # GSI initialize/renderButton + Hub de módulos
     ├── eventos/            # Lógica isolada do eventos.html
     │   ├── state.js        # allEvents, dbLists, colorRules, filtros
     │   ├── calendar.js     # FullCalendar, cartões, drag-and-drop
@@ -315,9 +315,9 @@
   ...
 }</code></pre>
 
-    <h3>2.2 Estado Atual de Implementação (Checkpoint Fase 1 — Validada E2E)</h3>
+    <h3>2.2 Estado Atual de Implementação (Ponto de Situação — 11 Dezembro 2026)</h3>
     <div class="callout status-now">
-      <strong>Ponto de Situação:</strong> Todo o código da <strong>Fase 1</strong> (Frontend modular em <code>C:\projetos\gestao-psaac</code> + os 6 ficheiros backend <code>.gs</code> no Google Apps Script, incluindo o módulo completo de <strong>📸 Fotografia &amp; Pagamentos em Série</strong>) foi implementado e validado end-to-end. A branch <code>dev</code> está pronta para merge na <code>main</code> antes de arrancar com a <strong>Fase 2 (Módulo de Atletas)</strong>.
+      <strong>Ponto de Situação:</strong> A <strong>Fase 1</strong> está concluída e publicada em produção após merge de <code>dev</code> para <code>main</code> no GitHub Pages (<code>mst3ps/gestao-psaac</code>), com limpeza dos ficheiros legados (<code>style.css</code> e <code>app.js</code>), inicialização única do Google Identity Services via <code>google.accounts.id.initialize()</code> + <code>renderButton()</code> no <code>js/portal/hub.js</code> (sem dependência de <code>data-callback</code> em string global) e refinamentos de responsividade mobile e desktop. A próxima etapa é iniciar a <strong>Fase 2 (Módulo de Atletas)</strong> na branch <code>dev</code>.
     </div>
 
     <table>
@@ -326,45 +326,39 @@
           <th style="width:18%;">Camada</th>
           <th style="width:32%;">Ficheiro</th>
           <th style="width:18%;">Estado</th>
-          <th style="width:32%;">Notas / Próxima Ação</th>
+          <th style="width:32%;">Notas / Ponto de Situação</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td>Frontend Core</td>
-          <td><code>css/theme.css</code>, <code>css/portal.css</code>, <code>css/eventos.css</code></td>
-          <td><span class="st-done">✅ Validado</span></td>
-          <td>Estilos completos para Portal, Topbar, Modais e Calendário.</td>
+          <td>Repositório &amp; Limpeza</td>
+          <td><code>style.css</code>, <code>app.js</code>, branches <code>dev</code> / <code>main</code></td>
+          <td><span class="st-done">✅ Concluído</span></td>
+          <td>Ficheiros legados removidos; merge <code>dev</code> &rarr; <code>main</code> realizado e publicado no GitHub Pages.</td>
         </tr>
         <tr>
-          <td>Frontend Core</td>
-          <td><code>js/core/config.js</code>, <code>auth.js</code>, <code>api.js</code>, <code>ui.js</code></td>
-          <td><span class="st-done">✅ Validado</span></td>
-          <td>Ligado à implementação ativa do Google Apps Script (<code>API_URL</code>).</td>
+          <td>Frontend Core &amp; Portal</td>
+          <td><code>index.html</code>, <code>js/portal/hub.js</code>, <code>js/core/*</code>, <code>css/*</code></td>
+          <td><span class="st-done">✅ Em Produção</span></td>
+          <td>Inicialização GSI protegida por guarda única + <code>renderButton()</code>; layout revisto para mobile e desktop.</td>
         </tr>
         <tr>
-          <td>Frontend Portal</td>
-          <td><code>index.html</code>, <code>js/portal/hub.js</code></td>
-          <td><span class="st-done">✅ Validado</span></td>
-          <td>Login Google + redirecionamento e leitura de perfil ABAC operacionais.</td>
-        </tr>
-        <tr>
-          <td>Frontend Eventos</td>
-          <td><code>eventos.html</code>, <code>js/eventos/state.js</code>, <code>calendar.js</code>, <code>modals.js</code></td>
-          <td><span class="st-done">✅ Validado</span></td>
-          <td>Inclui Bloqueio Otimista (<code>expectedLastMod</code>), código de fotografia automático, histórico contextual e regras de cores.</td>
-        </tr>
-        <tr>
-          <td>Frontend Fotografia &amp; Export</td>
-          <td><code>js/eventos/fotografia.js</code>, <code>js/eventos/export.js</code>, <code>js/eventos/main.js</code></td>
-          <td><span class="st-done">✅ Validado</span></td>
-          <td>Modal <code>📸 Fotografia</code> (pendentes com fotógrafo atribuído e sem pisco de pagamento, cópia WhatsApp e regularização em série) + Exportação WhatsApp/PDF A4 operacionais.</td>
+          <td>Frontend Eventos &amp; Fotografia</td>
+          <td><code>eventos.html</code>, <code>js/eventos/*</code></td>
+          <td><span class="st-done">✅ Em Produção</span></td>
+          <td>Calendário, Bloqueio Otimista, exportação WhatsApp/PDF A4, modal <code>📸 Fotografia</code>, escape de aspas em <code>data-codigo</code> e regularização em série operacionais.</td>
         </tr>
         <tr>
           <td>Backend (.gs)</td>
           <td><code>Config.gs</code>, <code>Auth.gs</code>, <code>Helpers.gs</code>, <code>LogsRepo.gs</code>, <code>EventosRepo.gs</code>, <code>Api.gs</code></td>
           <td><span class="st-done">✅ Em Produção</span></td>
-          <td>Implementação publicada e validada; inclui <code>regularizarFotografiaEmLote()</code> e gravação automática em <code>Pagamentos_PreAprovados</code>.</td>
+          <td>API ativa e validada E2E, incluindo sincronização de fotógrafos na <code>Base de Dados</code> e registo em <code>Pagamentos_PreAprovados</code>.</td>
+        </tr>
+        <tr>
+          <td>Próxima Etapa</td>
+          <td>Módulo 2 (<code>atletas.html</code>, <code>js/atletas/</code>, <code>AtletasRepo.gs</code>)</td>
+          <td><span class="st-todo">⏭️ Próximo</span></td>
+          <td>Arranque da Fase 2 na branch <code>dev</code> (fichas de atletas, documentação/Drive e pagamentos em pré-aprovação).</td>
         </tr>
       </tbody>
     </table>
@@ -388,7 +382,7 @@
           <td>Modularização, Portal de Login, Eventos e Gestão de Fotografia</td>
           <td>
             <ul>
-              <li>Separação do <code>index.html</code> (Login + Hub de Ferramentas) e <code>eventos.html</code> (Módulo 1).</li>
+              <li>Separação do <code>index.html</code> (Login + Hub de Ferramentas) e <code>eventos.html</code> (Módulo 1), com remoção dos ficheiros legados <code>style.css</code> e <code>app.js</code> e merge estável de <code>dev</code> para <code>main</code>.</li>
               <li>Divisão do JS em <code>js/core/</code> e <code>js/eventos/</code>, e do Apps Script em <code>Config.gs</code>, <code>Auth.gs</code>, <code>Helpers.gs</code>, <code>LogsRepo.gs</code>, <code>EventosRepo.gs</code> e <code>Api.gs</code>.</li>
               <li><strong>Exportação 100% Client-Side (<code>export.js</code>):</strong> Janela unificada <em>"Mensagem Agenda"</em> com 3 saídas: <strong>Mensagem WhatsApp</strong>, <strong>PDF A4</strong> (<code>html2pdf.js</code> + <code>logo.png</code>) e <strong>Códigos de Fotografia (WhatsApp)</strong>.</li>
               <li><strong>Módulo de Fotografia &amp; Pagamentos em Série (<code>fotografia.js</code>):</strong> Atribuição de <code>@handle</code> com sincronização automática na <code>Base de Dados</code>, geração de código <code>[AAAA.MM.DD-SIGLA] VISITADO x VISITANTE (@handle)</code>, overlay <code>📸 Fotografia</code> para filtrar jogos pendentes, copiar códigos em bloco e regularizar pagamentos em série gerando registos em <code>Pagamentos_PreAprovados</code>.</li>
@@ -444,7 +438,7 @@
       <li><strong>Overlay <code>📸 Fotografia</code> (Reconciliação em Lote):</strong>
         <ul>
           <li>Filtra por intervalo de datas e por fotógrafo, exibindo <strong>estritamente</strong> os jogos que têm fotógrafo atribuído (<code>ev.fotografo</code> preenchido) <strong>e</strong> que ainda não têm o pisco de pagamento regularizado (<code>!ev.pagamentoFotografo</code>).</li>
-          <li>Permite selecionar jogos individualmente ou em bloco, copiar a lista formatada de códigos para WhatsApp (com escape seguro de aspas duplas no HTML) e executar <code>batchRegularizarFotografia</code> (<code>regularizarFotografiaEmLote</code> no <code>EventosRepo.gs</code>), marcando todos como <code>Regularizado</code>, gerando os registos em <code>Pagamentos_PreAprovados</code> e gravando no Audit Trail.</li>
+          <li>Permite selecionar jogos individualmente ou em bloco, copiar a lista formatada de códigos para WhatsApp (com escape seguro de aspas duplas no HTML) e executar <code>batchRegularizarFotografia</code> (<code>regularizarFotografiaEmLote()</code> no <code>EventosRepo.gs</code>), marcando todos como <code>Regularizado</code>, gerando os registos em <code>Pagamentos_PreAprovados</code> e gravando no Audit Trail.</li>
         </ul>
       </li>
     </ul>
@@ -748,7 +742,12 @@ _*📅 Domingo, 29 de Novembro*_
         <tr>
           <td>10/12/2026</td>
           <td>v1.5</td>
-          <td><strong>Conclusão &amp; Validação E2E da Fase 1 (Pronta para Merge <code>dev</code> &rarr; <code>main</code>):</strong> Documentação completa do novo submódulo de <strong>📸 Fotografia &amp; Pagamentos em Série</strong> (<code>js/eventos/fotografia.js</code>, geração automática de códigos <code>[AAAA.MM.DD-SIGLA] VISITADO x VISITANTE (@handle)</code>, sincronização automática de fotógrafos na <code>Base de Dados</code>, cópia WhatsApp em bloco e ação <code>batchRegularizarFotografia</code> / <code>regularizarFotografiaEmLote()</code> que gera registos em <code>Pagamentos_PreAprovados</code>). Alinhamento da assinatura <code>autenticarPedido(idToken)</code> no <code>Api.gs</code> e consolidação do <strong>Motor Transversal de Notificações e Automações</strong> na Fase 3 para ser implementado em conjunto para todos os módulos.</td>
+          <td><strong>Conclusão &amp; Validação E2E da Fase 1:</strong> Documentação do submódulo de <strong>📸 Fotografia &amp; Pagamentos em Série</strong> (<code>js/eventos/fotografia.js</code>, códigos <code>[AAAA.MM.DD-SIGLA] VISITADO x VISITANTE (@handle)</code>, sincronização com <code>Base de Dados</code>, cópia WhatsApp em bloco e ação <code>batchRegularizarFotografia</code> / <code>regularizarFotografiaEmLote()</code> gerando <code>Pagamentos_PreAprovados</code>).</td>
+        </tr>
+        <tr>
+          <td>11/12/2026</td>
+          <td>v1.6</td>
+          <td><strong>Atualização do Ponto de Situação (Fase 1 em Produção &amp; Preparação da Fase 2):</strong> Registo da remoção dos ficheiros legados (<code>style.css</code> e <code>app.js</code>), do merge <code>dev</code> &rarr; <code>main</code> publicado no GitHub Pages, da correção da inicialização GSI no <code>index.html</code> e <code>js/portal/hub.js</code> (flag de inicialização única + <code>renderButton()</code>), dos ajustes de layout mobile/desktop e do escape de aspas duplas no atributo <code>data-codigo</code>.</td>
         </tr>
       </tbody>
     </table>
