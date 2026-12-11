@@ -1,13 +1,37 @@
-import { MODULES_REGISTRY } from '../core/config.js';
+import { MODULES_REGISTRY, APP_CONFIG } from '../core/config.js';
 import { getToken, setToken, getStoredUser, setStoredUser, logout } from '../core/auth.js';
 import { apiRequest } from '../core/api.js';
+
+function onGoogleCredential(response) {
+  if (!response || !response.credential) return;
+  setToken(response.credential);
+  validarEIniciarHub({ silencioso: false });
+}
+
+// Mantém compatibilidade caso algo invoque globalmente
+window.handleCredentialResponse = onGoogleCredential;
+
+function inicializarGsi() {
+  if (!window.google?.accounts?.id) return false;
+  window.google.accounts.id.initialize({
+    client_id: APP_CONFIG.CLIENT_ID,
+    callback: onGoogleCredential
+  });
+  return true;
+}
 
 window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnHubLogout')?.addEventListener('click', () => logout(false));
 
+  if (!inicializarGsi()) {
+    const timer = setInterval(() => {
+      if (inicializarGsi()) clearInterval(timer);
+    }, 100);
+    setTimeout(() => clearInterval(timer), 8000);
+  }
+
   const token = getToken();
   if (token) {
-    // Se já temos perfil em sessão, abre imediatamente sem esperar pela rede
     const cached = getStoredUser();
     if (cached && typeof cached.email === 'string' && cached.email) {
       mostrarHub(cached);
@@ -17,12 +41,6 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 });
-
-// Callback global exigido pelo atributo data-callback do Google GIS
-window.handleCredentialResponse = function (response) {
-  setToken(response.credential);
-  validarEIniciarHub({ silencioso: false });
-};
 
 function mostrarHub(profile) {
   document.getElementById('hubUserEmail').textContent = profile.email;
@@ -48,7 +66,6 @@ async function validarEIniciarHub({ silencioso = false } = {}) {
       return;
     }
 
-    // Normaliza tanto o formato novo (data.user = { email, nome, ... }) como legado
     const u = typeof data.user === 'object' && data.user !== null ? data.user : {};
     const email = u.email || (typeof data.user === 'string' ? data.user : '');
     const nome = u.nome || data.nome || email.split('@')[0];
