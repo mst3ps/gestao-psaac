@@ -1,12 +1,14 @@
 /**
  * js/atletas/main.js
- * Orquestração da Working View de Gestão de Membros (Atletas, Equipa Técnica e PCS).
+ * Orquestração da Working View de Gestão de Membros (Atletas, Equipa Técnica e PCS)
+ * e geração nativa de Fichas de Emergência (individual, por escalão e geral).
  */
 
 import { requireAuth, getStoredUser, logout } from '../core/auth.js';
 import { apiRequest } from '../core/api.js';
 import { mostrarToast, abrirModal, fecharModal } from '../core/ui.js';
 import { lerFicheiroComoBase64, abrirPreviewDrive } from '../core/attachments.js';
+import { gerarPdfFichasEmergencia } from './fichaEmergencia.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -15,7 +17,8 @@ const state = {
   listas: {},
   clausulas: [],
   pagamentos: [],
-  membroAtual: null
+  membroAtual: null,
+  vistaAtual: 'TABELA' // 'TABELA' | 'ESCALOES'
 };
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -26,14 +29,19 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('btnLogoutMembros')?.addEventListener('click', () => logout(true));
   $('btnSyncMembros')?.addEventListener('click', carregarDados);
   $('btnNovoMembro')?.addEventListener('click', () => abrirFichaMembro(null));
+  $('btnGerarTodasEmergencia')?.addEventListener('click', handleGerarTodasFichasEmergencia);
 
-  $('filtroPesquisaMembro')?.addEventListener('input', renderizarTabela);
-  $('filtroCategoriaMembro')?.addEventListener('change', renderizarTabela);
-  $('filtroEscalaoMembro')?.addEventListener('change', renderizarTabela);
+  $('btnVistaTabela')?.addEventListener('click', () => alternarVista('TABELA'));
+  $('btnVistaEscaloes')?.addEventListener('click', () => alternarVista('ESCALOES'));
+
+  $('filtroPesquisaMembro')?.addEventListener('input', renderizarVistaAtiva);
+  $('filtroCategoriaMembro')?.addEventListener('change', renderizarVistaAtiva);
+  $('filtroEscalaoMembro')?.addEventListener('change', renderizarVistaAtiva);
 
   $('btnFecharModalMembro')?.addEventListener('click', fecharFichaMembro);
   $('btnCancelarMembro')?.addEventListener('click', fecharFichaMembro);
   $('btnGuardarMembro')?.addEventListener('click', guardarFichaAtual);
+  $('btnGerarFichaIndividual')?.addEventListener('click', handleGerarFichaIndividual);
 
   $('modalMembro')?.addEventListener('click', (e) => {
     if (e.target === $('modalMembro')) fecharFichaMembro();
@@ -52,9 +60,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (cl) $('pagValor').value = cl.valorPadrao;
   });
 
-  document.querySelectorAll('.tab-btn').forEach(btn => {
+  document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       btn.classList.add('active');
       $(btn.dataset.tab)?.classList.remove('hidden');
@@ -63,6 +71,23 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   await carregarDados();
 });
+
+function alternarVista(vista) {
+  state.vistaAtual = vista;
+  $('btnVistaTabela').classList.toggle('active', vista === 'TABELA');
+  $('btnVistaEscaloes').classList.toggle('active', vista === 'ESCALOES');
+  $('secVistaTabela').classList.toggle('hidden', vista !== 'TABELA');
+  $('secVistaEscaloes').classList.toggle('hidden', vista !== 'ESCALOES');
+  renderizarVistaAtiva();
+}
+
+function renderizarVistaAtiva() {
+  if (state.vistaAtual === 'ESCALOES') {
+    renderizarVistaEscaloes();
+  } else {
+    renderizarTabela();
+  }
+}
 
 async function carregarDados() {
   try {
@@ -78,7 +103,7 @@ async function carregarDados() {
 
     preencherSelectsGlobais();
     atualizarKpis();
-    renderizarTabela();
+    renderizarVistaAtiva();
   } catch (err) {
     mostrarToast('Erro de rede: ' + err.message);
   }
@@ -136,6 +161,23 @@ function contarCamposEmFalta(m) {
   return falta;
 }
 
+function obterUltimaDataFichaMembro(m) {
+  const datas = (m.papeis || [])
+    .map(p => p.fichaEmergenciaGeradaEm)
+    .filter(Boolean)
+    .sort()
+    .reverse();
+  return datas[0] || '';
+}
+
+function splitEscaloes(raw) {
+  const lista = String(raw || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  return lista.length ? lista : ['Sem Escalão'];
+}
+
 function renderizarTabela() {
   const q = ($('filtroPesquisaMembro').value || '').toLowerCase().trim();
   const cat = $('filtroCategoriaMembro').value;
@@ -143,7 +185,7 @@ function renderizarTabela() {
 
   const filtrados = state.membros.filter(m => {
     if (cat !== 'TODOS' && !m.papeis.some(p => p.categoria === cat)) return false;
-    if (esc !== 'TODOS' && !m.papeis.some(p => p.escalao === esc)) return false;
+    if (esc !== 'TODOS' && !m.papeis.some(p => splitEscaloes(p.escalao).includes(esc))) return false;
     if (q) {
       const hay = `${m.idMembro} ${m.nomeCompleto} ${m.alcunha} ${m.numeroCC} ${m.numeroSocio}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -178,6 +220,7 @@ function renderizarTabela() {
       : `<span class="badge-ok">✅ Completo</span>`;
 
     const tel = m.telemovel || m.contactos?.c1?.telemovel || '—';
+    const ultFicha = obterUltimaDataFichaMembro(m);
 
     return `
       <tr data-id="${m.idMembro}">
@@ -187,7 +230,7 @@ function renderizarTabela() {
         <td>${badgesPapeis}</td>
         <td>${tel}</td>
         <td>${m.tipoSandes || '—'}</td>
-        <td>${m.fotosEstudio ? '📸 Sim' : '—'}</td>
+        <td>${ultFicha ? `<span class="ts-pill">🚨 ${ultFicha}</span>` : '<span style="color:var(--text-muted);font-size:12px;">Nunca gerada</span>'}</td>
         <td>${estadoBadge}</td>
       </tr>
     `;
@@ -200,6 +243,305 @@ function renderizarTabela() {
     });
   });
 }
+
+function construirMapaPorEscalao() {
+  const mapa = {};
+  const ordemParam = state.listas['Escalões'] || [];
+  ordemParam.forEach(esc => {
+    mapa[esc] = { escalao: esc, treinadores: [], atletas: [] };
+  });
+
+  state.membros.forEach(m => {
+    (m.papeis || []).forEach(p => {
+      if (p.ativo === false) return;
+      if (p.categoria !== 'ATLETA' && p.categoria !== 'TREINADOR') return;
+
+      const escaloes = splitEscaloes(p.escalao);
+      escaloes.forEach(esc => {
+        if (!mapa[esc]) {
+          mapa[esc] = { escalao: esc, treinadores: [], atletas: [] };
+        }
+        const item = { membro: m, papel: { ...p, escalao: esc } };
+        if (p.categoria === 'TREINADOR') mapa[esc].treinadores.push(item);
+        else mapa[esc].atletas.push(item);
+      });
+    });
+  });
+
+  return Object.values(mapa).filter(g => g.treinadores.length > 0 || g.atletas.length > 0);
+}
+
+function renderizarVistaEscaloes() {
+  const container = $('secVistaEscaloes');
+  const q = ($('filtroPesquisaMembro').value || '').toLowerCase().trim();
+  const escFiltro = $('filtroEscalaoMembro').value;
+
+  let grupos = construirMapaPorEscalao();
+  if (escFiltro !== 'TODOS') {
+    grupos = grupos.filter(g => g.escalao === escFiltro);
+  }
+
+  if (q) {
+    grupos = grupos.map(g => ({
+      ...g,
+      treinadores: g.treinadores.filter(x => `${x.membro.nomeCompleto} ${x.membro.idMembro}`.toLowerCase().includes(q)),
+      atletas: g.atletas.filter(x => `${x.membro.nomeCompleto} ${x.membro.idMembro}`.toLowerCase().includes(q))
+    })).filter(g => g.treinadores.length > 0 || g.atletas.length > 0);
+  }
+
+  if (grupos.length === 0) {
+    container.innerHTML = '<div class="escalao-card" style="text-align:center;color:var(--text-muted);">Nenhum escalão com membros ativos encontrado.</div>';
+    return;
+  }
+
+  container.innerHTML = grupos.map(g => {
+    const todasDatas = [...g.treinadores, ...g.atletas]
+      .map(x => x.papel.fichaEmergenciaGeradaEm)
+      .filter(Boolean)
+      .sort()
+      .reverse();
+    const ultGeracaoEscalao = todasDatas[0] || '';
+
+    const renderMini = (item, subtitulo) => {
+      const ts = item.papel.fichaEmergenciaGeradaEm;
+      return `
+        <div class="membro-mini-row" data-id="${item.membro.idMembro}">
+          <div>
+            <strong>${item.membro.nomeCompleto}</strong>
+            <div style="font-size:11.5px;color:var(--text-muted);">${item.membro.idMembro}${subtitulo ? ` • ${subtitulo}` : ''}</div>
+          </div>
+          <span class="ts-pill" title="Última Ficha de Emergência">${ts ? `🚨 ${ts}` : 'Sem ficha'}</span>
+        </div>
+      `;
+    };
+
+    const htmlTreinadores = g.treinadores.length
+      ? g.treinadores.map(t => renderMini(t, t.papel.cargo || 'Treinador')).join('')
+      : '<div style="font-size:12px;color:var(--text-muted);">Sem equipa técnica atribuída.</div>';
+
+    const htmlAtletas = g.atletas.length
+      ? g.atletas.map(a => renderMini(a, a.papel.numeroCamisola ? `Camisola #${a.papel.numeroCamisola}` : a.papel.tipoInscricao)).join('')
+      : '<div style="font-size:12px;color:var(--text-muted);">Sem atletas atribuídos.</div>';
+
+    return `
+      <div class="escalao-card">
+        <div class="escalao-card-header">
+          <div>
+            <h3>🏟️ ${g.escalao}</h3>
+            <small style="color:var(--text-muted);">
+              ${g.treinadores.length} Equipa Técnica • ${g.atletas.length} Atletas
+              ${ultGeracaoEscalao ? ` • Última geração: <strong>${ultGeracaoEscalao}</strong>` : ''}
+            </small>
+          </div>
+          <button type="button" class="btn btn-green btn-gerar-escalao" data-escalao="${g.escalao}">
+            🚨 Gerar Folhas do Escalão (${g.treinadores.length + g.atletas.length})
+          </button>
+        </div>
+
+        <div class="escalao-grid">
+          <div class="escalao-col-box">
+            <h4>📋 Equipa Técnica (${g.treinadores.length})</h4>
+            ${htmlTreinadores}
+          </div>
+          <div class="escalao-col-box">
+            <h4>⚽ Atletas (${g.atletas.length})</h4>
+            ${htmlAtletas}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.membro-mini-row[data-id]').forEach(row => {
+    row.addEventListener('click', () => {
+      const m = state.membros.find(item => item.idMembro === row.dataset.id);
+      if (m) abrirFichaMembro(m);
+    });
+  });
+
+  container.querySelectorAll('.btn-gerar-escalao').forEach(btn => {
+    btn.addEventListener('click', () => handleGerarFichasPorEscalao(btn.dataset.escalao, btn));
+  });
+}
+
+/* ==========================================================================
+   GERAÇÃO DE FICHAS DE EMERGÊNCIA (INDIVIDUAL, POR ESCALÃO E GERAL)
+   ========================================================================== */
+
+async function handleGerarFichaIndividual() {
+  const m = state.membroAtual;
+  if (!m?.idMembro) {
+    mostrarToast('Guarda primeiro o membro antes de gerar a Ficha de Emergência.');
+    return;
+  }
+
+  sincronizarPapeisDoDom();
+  const papelPrincipal = m.papeis.find(p => p.categoria === 'ATLETA')
+    || m.papeis.find(p => p.categoria === 'TREINADOR')
+    || m.papeis[0];
+
+  const btn = $('btnGerarFichaIndividual');
+  const txtOrig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'A gerar PDF...';
+
+  try {
+    const base64Data = await gerarPdfFichasEmergencia([{ membro: m, papel: papelPrincipal }]);
+    const nomeLimpo = m.nomeCompleto.replace(/[\/\\?%*:|"<>]/g, '_');
+    const fileName = `Ficha_Emergencia_${m.idMembro}_${nomeLimpo}.pdf`;
+
+    const resp = await apiRequest({
+      modulo: 'ATLETAS',
+      action: 'guardarFichaEmergenciaIndividual',
+      idMembro: m.idMembro,
+      nomeCompleto: m.nomeCompleto,
+      fileName,
+      base64Data
+    });
+
+    if (resp.status !== 'success') {
+      throw new Error(resp.message || 'Falha ao guardar no Drive.');
+    }
+
+    // Atualiza o timestamp localmente e na lista
+    const ts = resp.geradoEm || new Date().toLocaleString('pt-PT');
+    m.papeis.forEach(p => { p.fichaEmergenciaGeradaEm = ts; });
+    const membroLista = state.membros.find(x => x.idMembro === m.idMembro);
+    if (membroLista) membroLista.papeis.forEach(p => { p.fichaEmergenciaGeradaEm = ts; });
+
+    atualizarBadgeFichaIndividual(m);
+    renderizarVistaAtiva();
+    mostrarToast('Ficha de Emergência gerada e guardada no Drive!');
+    abrirPreviewDrive(resp.anexo.fileId, `Ficha de Emergência — ${m.nomeCompleto}`);
+  } catch (err) {
+    alert('Erro ao gerar Ficha de Emergência: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = txtOrig;
+  }
+}
+
+async function handleGerarFichasPorEscalao(escalao, btnEl) {
+  const grupos = construirMapaPorEscalao();
+  const grupo = grupos.find(g => g.escalao === escalao);
+  if (!grupo) return;
+
+  const itens = [...grupo.treinadores, ...grupo.atletas];
+  if (!itens.length) {
+    mostrarToast('Sem membros ativos neste escalão.');
+    return;
+  }
+
+  const txtOrig = btnEl.textContent;
+  btnEl.disabled = true;
+  const statusEl = $('statusGeracaoGlobal');
+
+  try {
+    const base64Data = await gerarPdfFichasEmergencia(itens, (atual, total, nome) => {
+      btnEl.textContent = `A gerar (${atual}/${total})...`;
+      if (statusEl) statusEl.textContent = `⏳ [${escalao}] A compilar ${atual}/${total}: ${nome}...`;
+    });
+
+    if (statusEl) statusEl.textContent = `☁️ A guardar PDF de ${escalao} no Google Drive...`;
+    const escSanitizado = escalao.replace(/[\/\\?%*:|"<>]/g, '_');
+    const fileName = `Fichas_Emergencia_${escSanitizado}_${new Date().toISOString().slice(0, 10)}.pdf`;
+    const membrosIds = Array.from(new Set(itens.map(i => i.membro.idMembro)));
+
+    const resp = await apiRequest({
+      modulo: 'ATLETAS',
+      action: 'guardarFichaEmergenciaLote',
+      subpasta: escSanitizado,
+      fileName,
+      membrosIds,
+      base64Data
+    });
+
+    if (resp.status !== 'success') {
+      throw new Error(resp.message || 'Erro ao guardar lote no Drive.');
+    }
+
+    if (statusEl) statusEl.textContent = `✅ ${fileName} guardado com sucesso!`;
+    mostrarToast(`Folhas de ${escalao} geradas (${itens.length} fichas)!`);
+    await carregarDados();
+    abrirPreviewDrive(resp.lote.fileId, `Fichas de Emergência — ${escalao}`);
+  } catch (err) {
+    if (statusEl) statusEl.textContent = '';
+    alert('Erro ao gerar folhas do escalão: ' + err.message);
+  } finally {
+    btnEl.disabled = false;
+    btnEl.textContent = txtOrig;
+  }
+}
+
+async function handleGerarTodasFichasEmergencia() {
+  const grupos = construirMapaPorEscalao();
+  const todosItens = [];
+  grupos.forEach(g => {
+    todosItens.push(...g.treinadores, ...g.atletas);
+  });
+
+  if (!todosItens.length) {
+    mostrarToast('Nenhum atleta ou treinador ativo encontrado.');
+    return;
+  }
+
+  const btn = $('btnGerarTodasEmergencia');
+  const txtOrig = btn.textContent;
+  btn.disabled = true;
+  const statusEl = $('statusGeracaoGlobal');
+
+  try {
+    const base64Data = await gerarPdfFichasEmergencia(todosItens, (atual, total, nome) => {
+      btn.textContent = `A compilar (${atual}/${total})...`;
+      if (statusEl) statusEl.textContent = `⏳ A compilar ficha ${atual}/${total}: ${nome}...`;
+    });
+
+    if (statusEl) statusEl.textContent = '☁️ A guardar PDF completo na pasta Fichas de Emergência...';
+    const fileName = `Fichas_Emergencia_TODAS_${new Date().toISOString().slice(0, 10)}.pdf`;
+    const membrosIds = Array.from(new Set(todosItens.map(i => i.membro.idMembro)));
+
+    const resp = await apiRequest({
+      modulo: 'ATLETAS',
+      action: 'guardarFichaEmergenciaLote',
+      subpasta: '_TODAS_PARA_IMPRIMIR',
+      fileName,
+      membrosIds,
+      base64Data
+    });
+
+    if (resp.status !== 'success') {
+      throw new Error(resp.message || 'Erro ao guardar PDF geral no Drive.');
+    }
+
+    if (statusEl) statusEl.textContent = `✅ ${fileName} guardado na pasta Fichas de Emergência!`;
+    mostrarToast(`Todas as ${todosItens.length} fichas foram compiladas!`);
+    await carregarDados();
+    abrirPreviewDrive(resp.lote.fileId, `Todas as Fichas de Emergência (${todosItens.length})`);
+  } catch (err) {
+    if (statusEl) statusEl.textContent = '';
+    alert('Erro ao gerar todas as fichas: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = txtOrig;
+  }
+}
+
+function atualizarBadgeFichaIndividual(m) {
+  const badge = $('badgeUltimaFichaIndividual');
+  if (!badge) return;
+  const ult = obterUltimaDataFichaMembro(m);
+  if (ult) {
+    badge.textContent = `Última: ${ult}`;
+    badge.classList.remove('hidden');
+  } else {
+    badge.textContent = 'Ainda não gerada';
+    badge.classList.remove('hidden');
+  }
+}
+
+/* ==========================================================================
+   MODAL FICHA ÚNICA DE MEMBRO
+   ========================================================================== */
 
 function abrirFichaMembro(membro) {
   state.membroAtual = membro
@@ -233,6 +575,7 @@ function abrirFichaMembro(membro) {
     ? `ID Único gerido pelo sistema: ${m.idMembro}`
     : 'O ID único MEM-XXXX será atribuído automaticamente ao guardar';
 
+  atualizarBadgeFichaIndividual(m);
   atualizarPreviewFoto(m.fotoId);
   $('chkFotosEstudio').checked = Boolean(m.fotosEstudio);
   $('mNomeCompleto').value = m.nomeCompleto || '';
@@ -263,8 +606,7 @@ function abrirFichaMembro(membro) {
 
   $('pagData').value = new Date().toISOString().slice(0, 10);
 
-  // Ativa sempre a primeira aba ao abrir
-  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  document.querySelectorAll('.tab-btn[data-tab]').forEach((b, i) => b.classList.toggle('active', i === 0));
   document.querySelectorAll('.tab-panel').forEach((p, i) => p.classList.toggle('hidden', i !== 0));
 
   renderizarPapeisModal();
