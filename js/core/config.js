@@ -20,10 +20,10 @@ export const MODULES_REGISTRY = [
   {
     id: 'ATLETAS',
     title: 'Atletas e Membros',
-    description: 'Fichas de atletas, documentação, exame médico e registo de pagamentos em pré-aprovação.',
+    description: 'Fichas únicas de atletas, equipa técnica e operacionais, documentação Drive e pagamentos.',
     icon: '🏃',
     url: 'atletas.html',
-    status: 'BREVEMENTE'
+    status: 'ATIVO'
   },
   {
     id: 'FINANCEIRO',
